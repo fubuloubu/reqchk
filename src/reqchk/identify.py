@@ -1,0 +1,119 @@
+"""Normalize requirement statements and derive their identifiers."""
+
+import base64
+import hashlib
+import re
+import unicodedata
+
+# Longer phrases come first so they win when two keywords start together.
+KEYWORDS: tuple[str, ...] = (
+    "NOT RECOMMENDED",
+    "SHOULD NOT",
+    "SHALL NOT",
+    "MUST NOT",
+    "RECOMMENDED",
+    "REQUIRED",
+    "OPTIONAL",
+    "SHOULD",
+    "SHALL",
+    "MUST",
+    "MAY",
+)
+
+_QUOTE_FOLDS = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201a": "'",
+        "\u201b": "'",
+        "\u2032": "'",
+        "\u02bc": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u201e": '"',
+        "\u201f": '"',
+        "\u00ab": '"',
+        "\u00bb": '"',
+        "\u2039": "'",
+        "\u203a": "'",
+        "\u2010": "-",
+        "\u2011": "-",
+        "\u2012": "-",
+        "\u2013": "-",
+        "\u2014": "-",
+        "\u2015": "-",
+        "\u2212": "-",
+    }
+)
+_WHITESPACE = re.compile(r"\s+")
+_ID_ALPHABET = re.compile(r"[a-z2-7]{6}")
+
+
+def normalize(text: str) -> str:
+    """Return the identity-bearing form of a statement."""
+    # @req 3s3dxj
+    # @req zojzlv
+    # @req hwprq7
+    # @req r5dyqn
+    # @req klqyds
+    # @req qiu4ba
+    # @req nesqv6
+    # @req 6u2h23
+    folded = unicodedata.normalize("NFKC", text).translate(_QUOTE_FOLDS)
+    return _WHITESPACE.sub(" ", folded).strip()
+
+
+def keywords_in(text: str) -> list[str]:
+    """Return normative keywords in ``text``, in order, longest phrase first."""
+    return [text[start:end] for start, end in keyword_spans(text)]
+
+
+def keyword_spans(text: str) -> list[tuple[int, int]]:
+    """Return the spans of normative keywords in ``text``, longest phrase first."""
+    # @req zaqoke
+    # @req gn2fdt
+    # @req 4uey6b
+    # @req y7p5z7
+    # @req ja6ctn
+    # @req pcydhu
+    spans: list[tuple[int, int]] = []
+    index = 0
+    length = len(text)
+    while index < length:
+        for keyword in KEYWORDS:
+            end = index + len(keyword)
+            if text.startswith(keyword, index) and _bounded(text, index, end):
+                spans.append((index, end))
+                index = end
+                break
+        else:
+            index += 1
+    return spans
+
+
+def requirement_id(normalized: str) -> str:
+    """Return the 6-character identifier for a normalized statement."""
+    # @req eaiknh
+    # @req pqysen
+    # @req yvamkj
+    # @req l7ib7u
+    # @req 4usdwz
+    digest = hashlib.sha256(normalized.encode("utf-8")).digest()
+    encoded = base64.b32encode(digest).decode("ascii").lower()
+    return encoded[:6]
+
+
+def is_identifier(token: str) -> bool:
+    """Return whether ``token`` is a well-formed requirement identifier."""
+    # @req scmn7n
+    return _ID_ALPHABET.fullmatch(token) is not None
+
+
+def _bounded(text: str, start: int, end: int) -> bool:
+    before = start == 0 or not _is_word(text[start - 1])
+    after = end == len(text) or not _is_word(text[end])
+    return before and after
+
+
+def _is_word(character: str) -> bool:
+    return character.isalnum() or character == "_"
