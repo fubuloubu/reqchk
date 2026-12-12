@@ -197,7 +197,7 @@ uv run ruff format --check .
 uv run mdformat --check *.md
 uv run ty check
 uv run pytest
-uv run prek run --all-files
+uv run prek run
 ```
 
 GitHub Actions runs the ruff, mdformat, ty, `req check`, and pytest commands on push and pull request. Pull request titles are checked as conventional commits, including the ` (#<number>)` suffix added on a squash merge, with a 72-character header limit. Publishing a GitHub release builds the package and publishes it to PyPI with trusted publishing. The trusted publisher has to name this repository and the workflow file `publish.yaml`. The published version is the git tag of that release, so a tag `v0.2.0` publishes version 0.2.0.
