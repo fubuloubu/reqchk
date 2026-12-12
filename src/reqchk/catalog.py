@@ -30,6 +30,7 @@ class Location:
     role: str
     path: str
     line: int
+    stale: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,9 +106,7 @@ def execute_catalog(
     # @req upw474
     # @req lszufl
     # @req ivmmmh
-    # @req 7zxb4v
-    # @req t5hins
-    # @req heuf6s
+    # @req rhmxro
     # @req n6qsem
     # @req 6u4orq
     output = console or Console(highlight=False)
@@ -226,7 +225,7 @@ def build_catalog(
 def report_dict(report: CatalogReport) -> dict[str, Any]:
     """Return the JSON object for a list report."""
     # @req lkscpy
-    # @req x6u2hb
+    # @req zwhxb2
     # @req 424ule
     # @req gwmacj
     # @req n6idua
@@ -417,7 +416,6 @@ def _status(has_source: bool, has_tests: bool) -> str:
     # @req wqmccx
     # @req 2gavdh
     # @req yratdu
-    # @req dtf6ii
     if has_source and has_tests:
         return "complete"
     if has_tests:
@@ -609,6 +607,6 @@ def _finding_dict(finding: Finding) -> dict[str, Any]:
 
 def _location_dict(location: Location) -> dict[str, Any]:
     # @req 5efhjv
-    # @req 5bejth
+    # @req fdrqb6
     # @req 6henpg
     return {"role": location.role, "path": location.path, "line": location.line}

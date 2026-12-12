@@ -8,9 +8,10 @@ from rich.console import Console
 
 from reqchk.catalog import execute_catalog
 from reqchk.check import execute_check
+from reqchk.diff import execute_diff
 
 # @req zr7smh
-# @req skqhly
+# @req ncinvr
 # @req lq63xx
 # @req lxngfm
 app = App(
@@ -144,8 +145,12 @@ def check(
     # @req snymyl
     # @req zpewr7
     # @req bjub6r
+    # @req xrsens
+    # @req gquynu
+    # @req qduh22
     # @req pqmzsy
     # @req cgnzyh
+    # @req v3ybpq
     # @req 3iydc2
     # @req cc3gk2
     return execute_check(
@@ -156,6 +161,55 @@ def check(
         identifier=identifier,
         section=section,
         keyword=keyword,
+        marker=marker,
+        ignore=ignore,
+    )
+
+
+@app.command
+def diff(
+    *,
+    spec: Annotated[Path, Parameter(help="Specification file.")] = Path("SPECIFICATION.md"),
+    src: Annotated[
+        Path | None,
+        Parameter(
+            help="Source root. Replaces the source root in .reqchk.toml. The built-in default is src.",
+            show_default=False,
+        ),
+    ] = None,
+    tests: Annotated[
+        Path | None,
+        Parameter(
+            name="tests",
+            help="Test root. Replaces the test root in .reqchk.toml. The built-in default is tests.",
+            show_default=False,
+        ),
+    ] = None,
+    format: Annotated[Literal["text", "json"], Parameter(name="format")] = "text",
+    ignore: Annotated[
+        tuple[Path, ...],
+        Parameter(help="File or directory to leave out of the reference search."),
+    ] = (),
+    marker: Annotated[
+        str | None,
+        Parameter(help="Reference marker. Replaces the marker in .reqchk.toml."),
+    ] = None,
+) -> int:
+    """Show requirements changed, added, or removed since HEAD, and where source and tests reference them."""
+    # @req ykk3pc
+    # @req xrsens
+    # @req gquynu
+    # @req qduh22
+    # @req pqmzsy
+    # @req cgnzyh
+    # @req v3ybpq
+    # @req 3iydc2
+    # @req cc3gk2
+    return execute_diff(
+        spec=spec,
+        src=src,
+        tests=tests,
+        output_format=format,
         marker=marker,
         ignore=ignore,
     )

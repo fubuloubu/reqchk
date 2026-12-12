@@ -52,7 +52,6 @@ def test_status_sort_gaps_and_document_order() -> None:
     # @req 6ctsdh
     # @req 7nrtkl
     # @req 2jruf3
-    # @req dtf6ii
     text = "\n\n".join(
         [
             "The alpha tool MUST wait.",
@@ -147,7 +146,7 @@ def test_duplicate_statement_is_one_requirement_with_every_location() -> None:
     # @req r7seyd
     # @req n6idua
     # @req 5efhjv
-    # @req 5bejth
+    # @req fdrqb6
     text = "# Alpha\n\nThe widget MUST be red.\n\n# Beta\n\nThe widget MUST be red.\n"
     payload = _report(text)
     assert len(payload["requirements"]) == 1
@@ -269,6 +268,7 @@ def test_skipped_paths_are_hidden_unless_requested() -> None:
     # @req is6fve
     # @req 62tskb
     # @req d6aror
+    # @req 424ule
     text = "The widget MUST be red.\n"
     code, report, message = build_catalog(
         extract_sentences(text),
@@ -334,13 +334,11 @@ def test_text_table_contains_the_identifier_and_statement() -> None:
 
 def test_execute_catalog_reads_the_working_copy_and_leaves_files_unchanged(project: Path) -> None:
     # @req ohc47c
-    # @req 7zxb4v
-    # @req t5hins
-    # @req heuf6s
+    # @req rhmxro
     # @req 2gavdh
     # @req 6u4orq
     # @req lkscpy
-    # @req x6u2hb
+    # @req zwhxb2
     # @req f2ahqd
     # @req 6henpg
     # @req gwmacj

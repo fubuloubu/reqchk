@@ -15,9 +15,9 @@ The tool records those citations. It tells you where a requirement is referenced
 A normal edit loop is:
 
 1. Change the specification.
-2. Run `req drift` to see which requirements appeared or disappeared, and which source and tests still cite the old wording.
+2. Run `req diff` to see which requirements were reworded, which identifiers disappeared, and which appeared, and which source and test lines still cite an old identifier.
 3. Update the implementation and the tests, including their `@req` references.
-4. Run `req drift` again until the remaining work is clear.
+4. Run `req diff` and update the links it still reports until it exits 0.
 5. Run `req check` to see the whole tree: every live requirement against `src/` and `tests/`.
 
 `req list` prints the catalog when you want to read or sort it.
@@ -28,9 +28,11 @@ References are text markers, usually in a comment. The marker defaults to `@req`
 
 The identifier comes from the normalized sentence, so moving a requirement under another heading keeps the same identifier. Whitespace, typographic quotes, and markup that does not change the words fold away before the identifier is derived. A change to a word, to letter case, or to remaining punctuation produces a new identifier. The specification fixes the identifier shape and requires a cryptographic hash. The hash function, the Markdown parser, and the internal layout of the program are implementation choices.
 
-Drift compares the specification committed at `HEAD` with the copy on disk, including edits that are staged and edits that are not. Source and test references are read from disk as well, so the report shows the work still left after you start updating code. A wording change is reported as one removed identifier and one added identifier. Drift can list up to three similar new sentences as review candidates. It keeps them as separate requirements, because a small edit is often the whole change in obligation.
+`req diff` compares the specification blob at `HEAD` with the file on disk, including edits that are staged and edits that are not. It lists requirements whose wording changed, then the identifiers that disappeared and the identifiers that appeared, and the source and test locations that reference them. A reword becomes one `changed` finding: the old identifier, an arrow, the new identifier, the new sentence, and every location that cites either identifier. A location that still cites the old identifier is marked stale, and a location that already cites the new identifier is left unmarked. Sentences that sit in the same replaced stretch of the diff can match on a smaller edit, because that stretch is already evidence that one replaced the other. A sentence that moved elsewhere in the file has to be a tiny edit before it is paired. Anything less stays a `removed` identifier and an `added` identifier. The report does not print similarity scores.
 
-`req check` and `req list` read the working copy only. They are the current catalog and the current gaps. `req drift` is the delta of the specification itself.
+The comparison baseline is `HEAD` only. `req diff` does not compare other revisions, branches, or ranges, and it does not follow a renamed specification path. It does not rewrite identifiers, edit the specification to match the code, or decide whether the referenced code satisfies the sentence. It does not assign owners, priorities, or workflow states. Source and test references are read from the working tree. A git failure other than a missing path, such as a baseline that is not a file or is not valid UTF-8, stops the command before it writes a report.
+
+`req check` and `req list` read the working copy only. They are the current catalog and the current gaps. `req diff` is the delta of the specification identifiers since `HEAD`.
 
 ## Dogfooding
 
@@ -71,7 +73,7 @@ req check --keyword MUST
 req check --ignore tests/fixtures
 req check --marker req:
 req check --src contracts --tests test
-req drift
+req diff
 ```
 
 Two sample projects show the marker in other file shapes. Run each from its own directory:
@@ -81,7 +83,15 @@ cd tests/integration/comment_forms && req check
 cd tests/integration/natspec && req check
 ```
 
-`req check` exits 0 when every selected requirement is referenced from source and from tests and every reference in that selection names a live requirement. A duplicate statement is reported and does not by itself fail the check. `req drift` exits 0 when every added or removed requirement is already reflected in the working tree. Both commands still print the report when they exit 1. Exit 2 means the tool could not run.
+`req check` exits 0 when every selected requirement is referenced from source and from tests and every reference in that selection names a live requirement. A duplicate statement is reported and does not by itself fail the check. `req diff` exits 0 when every reported change is linked, including when the identifier set is unchanged. A reword is linked when source and tests cite the new identifier and nothing still cites the old one. An added requirement is linked when it has a source citation and a test citation. A removed requirement is linked when those citations are gone. The command exits 1 while a link is stale, missing, or left behind, and it still prints the report. A pre-commit hook can run `req diff` to block that commit. Exit 2 means the tool could not run.
+
+```bash
+#!/bin/sh
+# .git/hooks/pre-commit
+req diff
+```
+
+The hook reads the working tree, including staged and unstaged edits. The report still lists every reword, addition, and removal. `ok=true` means those findings are already linked.
 
 Behavior for each command, including exit status, finding categories, and the JSON fields, is specified in [SPECIFICATION.md](SPECIFICATION.md).
 
@@ -103,9 +113,27 @@ The length field MUST be validated before the body is parsed.
 # @req a1b2c3 Make sure the length is checked before reading it
 ```
 
-`req drift` reports the old identifier as removed and still referenced, and the new identifier as added and not yet referenced. The removed finding lists the new sentence as a review candidate. `req check`, which reads only the working copy, reports the old identifier as an unknown reference and the new identifier as missing a source reference and a test reference.
+`req diff` reports that pair as one `changed` finding. The first identifier is the old one, then an arrow, then the new one, and the indented sentence is the new wording. Each location that still cites the old identifier is marked `stale`. A location that already cites the new identifier is not. `req check`, which reads only the working copy, reports the old identifier as an unknown reference until those citations move to the new identifier.
 
-Your goal is therefore to take the output that `req drift` gives you and determine what, if any, changes are required to the source and/or tests to align with the changed language of the requirement itself. After you've done that, you signify that the new change has been aligned by updating the references to the new requirement ID of the changed text:
+```text
+changed a1b2c3 → d4e5f6
+  The length field MUST be validated before the body is parsed.
+  stale source src/parse.py:10
+  stale test tests/test_parse.py:4
+
+diff  ok=false  changed=1  added=0  removed=0  skipped_files=0
+```
+
+A replacement that is a different requirement stays two findings. Replacing "unaddressed MUST count the findings that are not addressed." with "added MUST count the findings whose category is added." is a different obligation in the same place, so the report does not pair them:
+
+```text
+removed m1n2o3
+added p4q5r6
+
+diff  ok=false  changed=0  added=1  removed=1  skipped_files=0
+```
+
+Your goal is to read the cited locations against the new sentence and decide what the code and tests should do. After you've done that, you signify that the new change has been aligned by updating the references to the new requirement ID:
 
 ```markdown
 # src/parse.py
@@ -114,3 +142,5 @@ Your goal is therefore to take the output that `req drift` gives you and determi
 # tests/test_parse.py
 # @req d4e5f6 Make sure the length is checked before parsing it
 ```
+
+`req diff` then lists those locations without `stale`.

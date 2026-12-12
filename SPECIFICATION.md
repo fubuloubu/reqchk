@@ -38,7 +38,7 @@ The tool MUST treat an identifier as covered by tests when it has at least one t
 
 The tool MUST be invocable as `req`.
 
-The tool MUST provide the commands `check`, `list`, and `drift`.
+The tool MUST provide the commands `check`, `list`, and `diff`.
 
 Running `req` with no command MUST print usage to standard error and exit 2.
 
@@ -74,7 +74,7 @@ An unknown `--format` value MUST make the tool exit 2.
 
 The tool MUST resolve a relative path from the current working directory.
 
-`check`, `list`, and `drift` MUST NOT modify the specification, the source tree, the test tree, or the git state.
+`check`, `list`, and `diff` MUST NOT modify the specification, the source tree, the test tree, or the git state.
 
 ## How a requirement is recognized
 
@@ -392,73 +392,121 @@ When more than one of the identifier, `--section`, and `--keyword` is set, `req 
 
 Each of `missing_source`, `missing_test`, `unknown_reference`, `malformed_reference`, `collision`, and `duplicate_statement` in the check summary MUST equal the number of findings of that category.
 
-## req drift
+## req diff
 
-`req drift` MUST compare the baseline specification with the working copy.
+`req diff` MUST compare the specification at `HEAD` with the specification file on disk.
 
-`req drift` MUST run inside a git working tree.
+`req diff` MUST read the baseline from the git blob of the specification path at `HEAD`.
 
-The baseline MUST be the blob of the specification path at `HEAD`.
+`req diff` MUST read the working copy from the specification file on disk.
 
-The working copy MUST be the specification file as stored on disk.
+The working copy MUST include edits that are staged and edits that are not staged.
 
-The working copy MUST include edits that are not staged and edits that are staged.
+`req diff` MUST read source references and test references from the trees on disk.
 
-`req drift` MUST read references from the source tree and the test tree on disk.
+The tool MUST omit an identifier that is present both at `HEAD` and in the working copy.
 
-The tool MUST classify a requirement that is present only in the working copy as `added`.
+The tool MUST compare an identifier that is present only at `HEAD` with an identifier that is present only in the working copy by the similarity of their normalized statements.
 
-The tool MUST classify a requirement that is present only in the baseline as `removed`.
+Similarity MUST be twice the number of characters in the longest common subsequence of the two normalized statements, divided by the number of characters in both statements.
 
-The tool MUST omit a requirement that is present in both the baseline and the working copy.
+The tool MUST align the baseline text and the working copy line by line.
 
-The tool MUST keep a removed identifier and an added identifier as separate findings when the wording of a requirement changes.
+The line alignment MUST ignore blank lines.
 
-The tool MUST NOT merge a removed identifier and an added identifier into one requirement because their text is similar.
+The tool MUST treat a baseline requirement and a working-copy requirement as near each other when the line of each statement lies in the same replaced span of that alignment.
 
-When the report contains at least one `added` finding and at least one `removed` finding, each `removed` finding MUST list up to three candidates.
+The tool MUST pair one `HEAD` identifier with one working-copy identifier when the two requirements are near each other, their similarity is at least 0.75, and neither identifier is already paired.
 
-The candidates MUST be the added statements with the greatest textual similarity to the removed statement.
+The tool MUST pair one `HEAD` identifier with one working-copy identifier when that similarity is at least 0.92 and neither identifier is already paired.
 
-Similarity MUST be the length of the longest common subsequence of the two normalized statements, divided by the length of the longer normalized statement.
+The tool MUST NOT pair a `HEAD` identifier with a working-copy identifier when their similarity is below 0.75.
 
-The tool MUST report each similarity score from 0 to 1, rounded to three decimal places, highest first.
+The tool MUST NOT pair a `HEAD` identifier with a working-copy identifier that is not near it when their similarity is below 0.92.
 
-The tool MUST treat each candidate as a distinct requirement.
+The tool MUST consider candidate pairs from highest similarity to lowest similarity.
 
-When the report has no `added` finding or no `removed` finding, each `removed` finding MUST have an empty candidate list.
+When candidate pairs have the same similarity, the tool MUST consider the earlier `HEAD` identifier first, and then the earlier working-copy identifier.
 
-The tool MUST mark an `added` finding as addressed when its identifier is addressed in source and covered by tests.
+The tool MUST report a paired identifier as one `changed` finding.
 
-The tool MUST mark a `removed` finding as addressed when no source reference and no test reference to that identifier remain.
+The tool MUST report an identifier that is present only at `HEAD` as `removed` when that identifier is not paired.
 
-Each drift finding MUST include the category, identifier, statement, section, line in the revision that contains the statement, current source references, current test references, candidates, whether it is addressed, and one action.
+The tool MUST report an identifier that is present only in the working copy as `added` when that identifier is not paired.
 
-The action for an unaddressed `added` finding MUST be `Implement this requirement and reference it from source and from tests.`
+The tool MUST report `changed` findings in baseline document order, then `removed` findings in baseline document order, then `added` findings in working-copy document order.
 
-The action for an addressed `added` finding MUST be `No further traceability action is required before commit.`
+A diff finding MUST include `category`, `id`, `source_references`, and `test_references`.
 
-The action for an unaddressed `removed` finding MUST be `Re-check the referenced code and tests against the current specification, then update or remove the old identifier.`
+A `changed` finding MUST include `new_id` and `statement`.
 
-The action for an addressed `removed` finding MUST be `No references remain to this removed requirement.`
+In a `changed` finding, `id` MUST be the identifier from `HEAD`.
 
-The drift summary MUST include `added`, `removed`, `unaddressed`, and `stale_references`.
+In a `changed` finding, `new_id` MUST be the paired identifier from the working copy.
 
-A stale reference MUST be a source reference or a test reference to a removed identifier.
+In a `changed` finding, `statement` MUST be the normalized statement from the working copy.
 
-`unaddressed` MUST count the findings that are not addressed.
+An `added` finding MUST include `statement`.
 
-`req drift` MUST exit 1 when any finding is unaddressed.
+In an `added` finding, `statement` MUST be the normalized statement from the working copy.
 
-`req drift` MUST exit 0 when every finding is addressed, including when there are no findings.
+A `changed` finding MUST include the source references and the test references of its `id` and of its `new_id`.
 
-When `req drift` exits 1, it MUST still write the report to standard output.
+A location of a `changed` finding MUST include `stale`.
 
-When the specification path is absent from `HEAD` and the working copy exists, `req drift` MUST use an empty baseline and classify every working-copy requirement as `added`.
+`stale` on a `changed` finding MUST be `true` when the reference cites that finding's `id`.
 
-When the working copy has been deleted and a baseline blob exists, `req drift` MUST classify every baseline requirement as `removed`.
+`stale` on a `changed` finding MUST be `false` when the reference cites that finding's `new_id`.
 
-When the set of requirement identifiers is unchanged, `req drift` MUST report no `added` findings and no `removed` findings.
+A location of an `added` finding MUST NOT include `stale`.
+
+A location of a `removed` finding MUST NOT include `stale`.
+
+The tool MUST order the source locations and the test locations of a diff finding by path, then by line.
+
+The diff summary MUST include `changed`, `added`, and `removed`.
+
+`changed` MUST count the findings whose category is `changed`.
+
+`added` MUST count the findings whose category is `added`.
+
+`removed` MUST count the findings whose category is `removed`.
+
+The tool MUST treat a `changed` finding as covered when it has no reference whose `stale` value is `true`, at least one source reference whose `stale` value is `false`, and at least one test reference whose `stale` value is `false`.
+
+The tool MUST treat an `added` finding as covered when it has at least one source reference and at least one test reference.
+
+The tool MUST treat a `removed` finding as covered when it has no source reference and no test reference.
+
+`req diff` MUST exit 1 when a reported finding is not covered.
+
+`req diff` MUST exit 0 when every reported finding is covered, including when it reports no finding.
+
+When `req diff` exits 1, it MUST still write the report to standard output.
+
+When the specification path is absent from `HEAD` and the working copy exists, `req diff` MUST use an empty baseline and report every working-copy identifier as `added`.
+
+When the working copy is absent and the baseline blob exists, `req diff` MUST report every baseline identifier as `removed`.
+
+When the set of requirement identifiers is unchanged, `req diff` MUST report no `changed` finding, no `added` finding, and no `removed` finding.
+
+The path given to `--spec` MUST be the path `req diff` reads at `HEAD` and on disk.
+
+The text display MUST show a `removed` finding as its category and identifier on the first line, and each referencing location on a following indented line.
+
+The text display MUST show an `added` finding as its category and identifier on the first line, the statement on the next indented line, and each referencing location on a following indented line.
+
+The text display MUST show a `changed` finding as its category, the `HEAD` identifier, `→`, and the working-copy identifier, in that order and separated by spaces, on the first line, the working-copy statement on the next indented line, and each referencing location on a following indented line.
+
+The text display MUST write `stale` before the role of a location that includes `stale` with the value `true`.
+
+The text display MUST NOT write `stale` before the role of a location that includes `stale` with the value `false`.
+
+The text display MUST list the source locations of a diff finding before its test locations.
+
+The text summary of `req diff` MUST be one line that begins with `diff` and includes `ok`, `changed`, `added`, `removed`, and `skipped_files`.
+
+Omitting color and text style MUST leave the characters of a diff report unchanged.
 
 ## Report format
 
@@ -476,7 +524,7 @@ The JSON format MUST be one UTF-8 JSON object.
 
 The JSON object MUST include `command`, `ok`, `summary`, and `skipped_file_paths`.
 
-`command` MUST be `check`, `list`, or `drift`.
+`command` MUST be `check`, `list`, or `diff`.
 
 `ok` MUST be `true` when the exit status is 0.
 
@@ -484,7 +532,7 @@ The JSON object MUST include `command`, `ok`, `summary`, and `skipped_file_paths
 
 The `list` object MUST include `requirements` in the requested order.
 
-The `check` object and the `drift` object MUST include `findings`.
+The `check` object and the `diff` object MUST include `findings`.
 
 `skipped_file_paths` MUST list the paths skipped because they are not valid UTF-8.
 
@@ -492,7 +540,7 @@ The `check` object and the `drift` object MUST include `findings`.
 
 A location object MUST include `role`, `path`, and `line`.
 
-`line` MUST be 1-based.
+The `line` field MUST be 1-based.
 
 Each path in the report MUST be relative to the current working directory.
 
@@ -504,12 +552,6 @@ A check finding MUST use JSON `null` for `id` when no identifier exists.
 
 A check finding MUST use JSON `null` for `statement` when no statement exists.
 
-A drift finding MUST include `category`, `id`, `statement`, `section`, `location`, `source_references`, `test_references`, `candidates`, `addressed`, and `action`.
-
-Each candidate MUST include `id`, `statement`, and `similarity`.
-
-An `added` finding MUST have an empty candidate list.
-
 ## When the tool cannot run
 
 When the tool exits 2, it MUST write the reason to standard error.
@@ -520,11 +562,19 @@ The tool MUST exit 2 when `req check` or `req list` is run and the specification
 
 The tool MUST exit 2 when the specification path exists and is not valid UTF-8.
 
-The tool MUST exit 2 when `req drift` is run outside a git working tree.
+The tool MUST exit 2 when `req diff` is run outside a git working tree.
 
-The tool MUST exit 2 when `req drift` is run and `HEAD` does not exist.
+The tool MUST exit 2 when `req diff` is run and `HEAD` does not exist.
 
-The tool MUST exit 2 when the baseline blob cannot be read for a reason other than the specification path being absent at `HEAD`.
+The tool MUST exit 2 when `req diff` is run and the specification path is a directory.
+
+The tool MUST exit 2 when `req diff` is run and the specification path is missing from both `HEAD` and the working tree.
+
+The tool MUST exit 2 when the specification path is outside the git working tree.
+
+The tool MUST exit 2 when the specification path at `HEAD` is not a file.
+
+The tool MUST exit 2 when the baseline blob is not valid UTF-8.
 
 A collision MUST be reported as a finding.
 
@@ -532,22 +582,6 @@ A collision alone MUST NOT make the tool exit 2.
 
 ## Out of scope
 
-The tool MUST NOT rewrite identifiers or references.
-
-The tool MUST NOT edit the specification to match the code.
-
-The tool MUST NOT decide whether referenced code or tests satisfy the statement.
-
 The tool MUST NOT search files outside the source root and the test root.
 
-The tool MUST NOT compare arbitrary revisions, branches, or ranges.
-
-Drift MUST use `HEAD` as its only baseline.
-
-The tool MUST NOT follow a renamed specification path.
-
-The path given to `--spec` MUST be the path compared in the baseline and in the working copy.
-
-The tool MUST NOT assign owners, priorities, or workflow states to requirements.
-
-The tool MUST NOT provide commands other than `check`, `list`, and `drift`.
+The tool MUST NOT provide commands other than `check`, `list`, and `diff`.

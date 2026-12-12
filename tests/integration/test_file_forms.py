@@ -94,8 +94,8 @@ def test_repository_check_ignores_the_sample_projects(
     # @req gcpwjx
     monkeypatch.chdir(ROOT)
     code, payload, _error = _check(capsys)
-    assert code == 1
-    assert payload["ok"] is False
+    assert code == 0
+    assert payload["ok"] is True
     paths = [location["path"] for item in payload["findings"] for location in item["locations"]]
     assert not any(path.startswith("tests/integration/comment_forms") for path in paths)
     assert not any(path.startswith("tests/integration/natspec") for path in paths)

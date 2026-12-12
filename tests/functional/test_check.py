@@ -55,6 +55,10 @@ def test_gaps_unknown_references_and_malformed_markers() -> None:
     # @req yw3o74
     # @req mg2ciy
     # @req 7ff2kc
+    # @req fe3pvy
+    # @req 4cm3tr
+    # @req 6ngnap
+    # @req 6kaukn
     # @req oo34ji
     # @req ufmhyk
     # @req ob2orf
@@ -325,7 +329,7 @@ def test_text_report_anchors_findings_to_files_then_the_summary() -> None:
     # @req 3wjfe2
     # @req 3y3kcg
     # @req mirk2w
-    # @req x6u2hb
+    # @req zwhxb2
     text = "The widget MUST be red.\n"
     code, report, message = build_check_report(
         extract_sentences(text),
@@ -505,10 +509,10 @@ def _assert_styled(text: Text, needle: str, style: str, start: int = 0) -> None:
 
 def test_execute_check_reads_the_working_copy_and_leaves_files_unchanged(project: Path) -> None:
     # @req ftrjgo
-    # @req 7zxb4v
+    # @req rhmxro
     # @req lszufl
     # @req zsjtmi
-    # @req x6u2hb
+    # @req zwhxb2
     spec = project / "SPECIFICATION.md"
     spec.write_text("The widget MUST be red.\n", encoding="utf-8")
     identifier = requirement_id("The widget MUST be red.")

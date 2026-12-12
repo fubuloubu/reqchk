@@ -20,13 +20,15 @@ def test_help_goes_to_stdout_and_usage_without_a_command_exits_2(capsys: pytest.
     # @req lq63xx
     # @req lxngfm
     # @req nkqerz
-    # @req skqhly
+    # @req ncinvr
+    # @req ykk3pc
     with pytest.raises(SystemExit) as help_exit:
         main(["--help"])
     help_captured = capsys.readouterr()
     assert help_exit.value.code == 0
     assert "list" in help_captured.out
     assert "check" in help_captured.out
+    assert "diff" in help_captured.out
     assert help_captured.err == ""
 
     with pytest.raises(SystemExit) as bare_exit:
@@ -273,35 +275,25 @@ def test_repository_check_section_is_complete(capsys: pytest.CaptureFixture[str]
     assert payload["findings"] == []
 
 
-def test_repository_check_fails_until_drift_is_implemented(
-    capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_repository_check_is_complete(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
     # @req e7uhke
     # @req hzae4p
     # @req fq4pg4
     # @req chskr6
+    # @req ykk3pc
     monkeypatch.chdir(ROOT)
-    drift = [
-        sentence
-        for sentence in _unique(extract_sentences((ROOT / "SPECIFICATION.md").read_text(encoding="utf-8")))
-        if sentence.section == "Requirements > req drift"
-    ]
-    assert drift
     with pytest.raises(SystemExit) as exited:
         main(["check", "--format", "json"])
-    assert exited.value.code == 1
     payload = json.loads(capsys.readouterr().out)
-    assert payload["ok"] is False
-    gaps = {
-        (item["id"], item["category"])
-        for item in payload["findings"]
-        if item["category"] in {"missing-source", "missing-test"}
-    }
-    for sentence in drift:
-        identifier = requirement_id(sentence.normalized)
-        assert (identifier, "missing-source") in gaps
-        assert (identifier, "missing-test") in gaps
+    assert exited.value.code == 0
+    assert payload["ok"] is True
+    assert payload["summary"]["requirements"] > 0
+    assert payload["summary"]["missing_source"] == 0
+    assert payload["summary"]["missing_test"] == 0
+    assert payload["summary"]["unknown_reference"] == 0
+    assert payload["summary"]["malformed_reference"] == 0
+    assert payload["summary"]["collision"] == 0
+    assert payload["findings"] == []
 
 
 def _unique(sentences):

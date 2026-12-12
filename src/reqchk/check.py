@@ -79,7 +79,7 @@ def execute_check(
     """Read the working tree, render the check report, and return the exit status."""
     # @req ftrjgo
     # @req lszufl
-    # @req 7zxb4v
+    # @req rhmxro
     # @req e7uhke
     # @req zsjtmi
     # @req hzae4p
@@ -203,7 +203,9 @@ def report_dict(report: CheckReport) -> dict[str, Any]:
     # @req 4l4iej
     # @req yw3o74
     # @req mg2ciy
-    # @req x6u2hb
+    # @req zwhxb2
+    # @req 6kaukn
+    # @req fe3pvy
     counts = _category_counts(report.findings)
     return {
         "command": report.command,
@@ -511,6 +513,9 @@ def _statement_text(statement: str) -> Text:
 def _finding_dict(finding: Finding) -> dict[str, Any]:
     # @req mg2ciy
     # @req 7ff2kc
+    # @req fe3pvy
+    # @req 4cm3tr
+    # @req 6ngnap
     return {
         "category": finding.category,
         "id": finding.id,
