@@ -1,0 +1,39 @@
+name: PR Title
+
+on:
+  pull_request:
+    types:
+      - opened
+      - edited
+      - synchronize
+      - reopened
+
+# Fork PRs get a read-only token under pull_request. Do not use pull_request_target.
+permissions:
+  contents: read
+
+jobs:
+  check-title:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      # The PR's code is never fetched or executed.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.6"
+          enable-cache: false
+
+      - name: Check PR Title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        # Lint the header as the squash merge commit will read it. GitHub
+        # appends ` (#<PR number>)` to the title, and a title that passes
+        # without that suffix can exceed 72 characters after the merge.
+        # commitlint 2.x skips the length check unless --max-header-length
+        # is set. The `--` keeps a title that starts with `-` from being
+        # parsed as an option. The title reaches the shell only through
+        # the environment, never through ${{ }} inside run.
+        run: uvx commitlint==2.0.0 --max-header-length 72 -- "$PR_TITLE (#$PR_NUMBER)"

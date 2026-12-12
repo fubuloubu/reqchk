@@ -5,9 +5,6 @@ from pathlib import Path
 
 from rich.console import Console
 
-from reqchk.extract import extract_sentences
-from reqchk.identify import requirement_id
-from reqchk.refs import Reference, Scan
 from reqchk.catalog import (
     COLLISION_ACTION,
     Location,
@@ -19,19 +16,37 @@ from reqchk.catalog import (
     render_text,
     report_dict,
 )
+from reqchk.extract import extract_sentences
+from reqchk.identify import requirement_id
+from reqchk.refs import Reference, Scan
 
 
-def _scan(references: list[Reference] | None = None, skipped: list[str] | None = None) -> Scan:
+def _scan(
+    references: list[Reference] | None = None, skipped: list[str] | None = None
+) -> Scan:
     return Scan(references or [], [], skipped or [], [])
 
 
-def _report(text: str, references: list[Reference] | None = None, **kwargs: object) -> dict:
+def _report(
+    text: str,
+    references: list[Reference] | None = None,
+    *,
+    identifier: str | None = None,
+    sort: str = "document",
+    gaps: bool = False,
+    section: str | None = None,
+    keyword: str | None = None,
+) -> dict:
     sentences = extract_sentences(text)
     code, report, message = build_catalog(
         sentences,
         "SPECIFICATION.md",
         _scan(references),
-        **kwargs,  # type: ignore[arg-type]
+        identifier=identifier,
+        sort=sort,
+        gaps=gaps,
+        section=section,
+        keyword=keyword,
     )
     assert message is None
     assert code == 0
@@ -113,14 +128,30 @@ The tool SHOULD explain the gap.
     sentences = extract_sentences(text)
     command = next(sentence for sentence in sentences if "run" in sentence.normalized)
     must_not = next(sentence for sentence in sentences if "hide" in sentence.normalized)
-    should = next(sentence for sentence in sentences if "explain" in sentence.normalized)
+    should = next(
+        sentence for sentence in sentences if "explain" in sentence.normalized
+    )
     references = [
         Reference("source", "src/run.py", 1, requirement_id(command.normalized)),
         Reference("test", "tests/test_run.py", 1, requirement_id(command.normalized)),
     ]
 
-    def statements(**kwargs: object) -> list[str]:
-        return [item["statement"] for item in _report(text, references, **kwargs)["requirements"]]
+    def statements(
+        *,
+        section: str | None = None,
+        keyword: str | None = None,
+        gaps: bool = False,
+    ) -> list[str]:
+        return [
+            item["statement"]
+            for item in _report(
+                text,
+                references,
+                section=section,
+                keyword=keyword,
+                gaps=gaps,
+            )["requirements"]
+        ]
 
     assert statements(section="Commands") == [command.normalized]
     assert statements(section="Requirements > Commands") == [command.normalized]
@@ -134,8 +165,12 @@ The tool SHOULD explain the gap.
         _scan(references),
         keyword="must",
     )
-    assert code == 2 and report is None and message == "must is not a normative keyword."
-    assert statements(section="Reports", keyword="SHOULD", gaps=True) == [should.normalized]
+    assert (
+        code == 2 and report is None and message == "must is not a normative keyword."
+    )
+    assert statements(section="Reports", keyword="SHOULD", gaps=True) == [
+        should.normalized
+    ]
     assert statements(section="Commands", gaps=True) == []
 
 
@@ -168,7 +203,9 @@ def test_duplicate_statement_is_one_requirement_with_every_location() -> None:
     assert item["location"] == item["locations"][0]
     assert "derivation_version" not in item
     assert item["keywords"] == ["MUST"]
-    code, report, message = build_catalog(extract_sentences(text), "SPECIFICATION.md", _scan())
+    code, report, message = build_catalog(
+        extract_sentences(text), "SPECIFICATION.md", _scan()
+    )
     assert message is None and code == 0 and report is not None
     hidden = Console(width=200, force_terminal=False, highlight=False, record=True)
     render_text(report, hidden)
@@ -226,15 +263,21 @@ def test_text_layout_stacks_sections_and_shortens_reference_paths() -> None:
         "# Requirements\n## Commands\n### req list"
     )
     assert _section_cell("").plain == ""
-    assert _link_cell((Location("source", "src/reqchk/catalog.py", 12),), "src").plain == "reqchk/catalog.py:12"
+    assert (
+        _link_cell((Location("source", "src/reqchk/catalog.py", 12),), "src").plain
+        == "reqchk/catalog.py:12"
+    )
 
     statement = (
-        "The widget MUST be checked before the body is read and again before the body is stored."
+        "The widget MUST be checked before the body is read "
+        "and again before the body is stored."
     )
     text = f"# Requirements\n\n## Commands\n\n{statement}\n"
     identifier = requirement_id(statement)
     references = [Reference("source", "src/pkg/widget.py", 4, identifier)]
-    code, report, message = build_catalog(extract_sentences(text), "SPECIFICATION.md", _scan(references))
+    code, report, message = build_catalog(
+        extract_sentences(text), "SPECIFICATION.md", _scan(references)
+    )
     assert code == 0 and message is None and report is not None
     console = Console(width=72, force_terminal=False, highlight=False, record=True)
     render_text(report, console, source_root=Path("src"), test_root=Path("tests"))
@@ -282,7 +325,9 @@ def test_skipped_paths_are_hidden_unless_requested() -> None:
     shown = Console(width=100, force_terminal=False, highlight=False, record=True)
     render_text(report, shown, show_skipped=True)
     assert "src/__pycache__/main.cpython-313.pyc" in shown.export_text()
-    assert report_dict(report)["skipped_file_paths"] == ["src/__pycache__/main.cpython-313.pyc"]
+    assert report_dict(report)["skipped_file_paths"] == [
+        "src/__pycache__/main.cpython-313.pyc"
+    ]
 
 
 def test_text_table_contains_the_identifier_and_statement() -> None:
@@ -326,13 +371,19 @@ def test_text_table_contains_the_identifier_and_statement() -> None:
     assert filled.plain == "src/widget.py:4"
     assert "missing" not in filled.plain
     statement = _statement_cell("The tool MUST NOT wait, and it MUST report.")
-    bold = [statement.plain[span.start : span.end] for span in statement.spans if span.style == "bold"]
+    bold = [
+        statement.plain[span.start : span.end]
+        for span in statement.spans
+        if span.style == "bold"
+    ]
     assert bold == ["MUST NOT", "MUST"]
     untouched = _statement_cell("The tool must wait. MUSTARD is not a keyword.")
     assert untouched.spans == []
 
 
-def test_execute_catalog_reads_the_working_copy_and_leaves_files_unchanged(project: Path) -> None:
+def test_execute_catalog_reads_the_working_copy_and_leaves_files_unchanged(
+    project: Path,
+) -> None:
     # @req ohc47c
     # @req rhmxro
     # @req 2gavdh
@@ -346,7 +397,9 @@ def test_execute_catalog_reads_the_working_copy_and_leaves_files_unchanged(proje
     spec = project / "SPECIFICATION.md"
     spec.write_text("# Tools\n\nThe widget MUST be red.\n", encoding="utf-8")
     identifier = requirement_id("The widget MUST be red.")
-    (project / "src" / "widget.py").write_text("# " + "@" + f"req {identifier}\n", encoding="utf-8")
+    (project / "src" / "widget.py").write_text(
+        "# " + "@" + f"req {identifier}\n", encoding="utf-8"
+    )
     before = spec.read_bytes()
     output = project / "out.json"
     code = execute_catalog(

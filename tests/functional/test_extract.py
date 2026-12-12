@@ -13,7 +13,10 @@ def test_strip_markup_keeps_words_and_drops_destinations() -> None:
     # @req reymj5
     # @req pbgws3
     # @req yblgoq
-    text = "Read [the rules](http://example.test/spec) in `src/` and *keep* missing_source."
+    text = (
+        "Read [the rules](http://example.test/spec) in `src/` "
+        "and *keep* missing_source."
+    )
     assert strip_markup(text) == "Read the rules in src/ and keep missing_source."
     image = "The logo ![MUST](icon.png) MUST remain."
     assert "icon.png" not in strip_markup(image)
@@ -75,15 +78,24 @@ MUST span lines.
     assert "The value 3.14 MUST stay in one sentence." in statements
     assert "The tool MUST handle e.g." in statements
     assert "Values plainly." not in statements
-    assert not any("fenced" in statement or "indented" in statement for statement in statements)
-    assert not any("table" in statement or "html" in statement or "footnote" in statement for statement in statements)
+    assert not any(
+        "fenced" in statement or "indented" in statement for statement in statements
+    )
+    assert not any(
+        "table" in statement or "html" in statement or "footnote" in statement
+        for statement in statements
+    )
     assert "The link text MUST survive here." in statements
     assert "http://example.test" not in " ".join(statements)
     assert "The quoted tool MUST count." in statements
     assert "The listed tool MUST count." in statements
     nested = next(sentence for sentence in sentences if "nested" in sentence.normalized)
     assert nested.section == "Outer > Inner"
-    spanned = next(sentence for sentence in sentences if sentence.normalized.startswith("The file tool"))
+    spanned = next(
+        sentence
+        for sentence in sentences
+        if sentence.normalized.startswith("The file tool")
+    )
     assert spanned.normalized == "The file tool MUST span lines."
     assert all(sentence.keywords for sentence in sentences)
 
@@ -101,11 +113,18 @@ def test_duplicate_statements_keep_distinct_lines() -> None:
 def test_repository_specification_is_a_requirement_catalog() -> None:
     # @req jtwgck
     # @req 4uey6b
-    sentences = extract_sentences((ROOT / "SPECIFICATION.md").read_text(encoding="utf-8"))
+    sentences = extract_sentences(
+        (ROOT / "SPECIFICATION.md").read_text(encoding="utf-8")
+    )
     statements = [sentence.normalized for sentence in sentences]
     assert len(sentences) > 100
     assert all(sentence.normalized.endswith(".") for sentence in sentences)
     assert all(set(sentence.keywords) <= set(KEYWORDS) for sentence in sentences)
-    assert not any(statement in {"MUST", "MUST NOT", "OPTIONAL"} for statement in statements)
-    assert not any(statement.startswith("These requirements are written") for statement in statements)
+    assert not any(
+        statement in {"MUST", "MUST NOT", "OPTIONAL"} for statement in statements
+    )
+    assert not any(
+        statement.startswith("These requirements are written")
+        for statement in statements
+    )
     assert any("with_source" in statement for statement in statements)

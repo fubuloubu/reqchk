@@ -25,7 +25,10 @@ from reqchk.refs import Reference, Scan, load_settings, scan_roots
 
 _MISSING_SOURCE = "Add a source reference for this requirement, or implement it first."
 _MISSING_TEST = "Add a test reference for this requirement."
-_UNKNOWN = "Remove this reference or correct the identifier, because it is not a live requirement."
+_UNKNOWN = (
+    "Remove this reference or correct the identifier, "
+    "because it is not a live requirement."
+)
 _MALFORMED = "Fix this reference so it contains a valid identifier."
 _DUPLICATE = "This statement appears more than once and is a single requirement."
 _CATEGORY_ORDER = {
@@ -173,7 +176,11 @@ def build_check_report(
         return 2, None, f"{keyword} is not a normative keyword."
     drafts = _drafts(sentences, spec_path, scan.references)
     live = {draft.requirement.id for draft in drafts}
-    selected = [draft for draft in drafts if _selected(draft.requirement, identifier, section, keyword)]
+    selected = [
+        draft
+        for draft in drafts
+        if _selected(draft.requirement, identifier, section, keyword)
+    ]
     findings = _findings(drafts, selected, scan, identifier, section, keyword, live)
     unknown = identifier is not None and identifier not in live
     # @req e7uhke
@@ -282,15 +289,25 @@ def _findings(
     for draft in sorted(selected, key=lambda item: item.document_index):
         requirement = draft.requirement
         if not requirement.source_references:
-            findings.append(_requirement_finding(requirement, "missing-source", _MISSING_SOURCE))
+            findings.append(
+                _requirement_finding(requirement, "missing-source", _MISSING_SOURCE)
+            )
         if not requirement.test_references:
-            findings.append(_requirement_finding(requirement, "missing-test", _MISSING_TEST))
+            findings.append(
+                _requirement_finding(requirement, "missing-test", _MISSING_TEST)
+            )
         if len(requirement.locations) > 1:
-            findings.append(_requirement_finding(requirement, "duplicate-statement", _DUPLICATE))
+            findings.append(
+                _requirement_finding(requirement, "duplicate-statement", _DUPLICATE)
+            )
     positions = {id(draft.requirement): draft.document_index for draft in drafts}
     seen: set[str] = set()
     for draft in sorted(drafts, key=lambda item: item.document_index):
-        grouped = [item.requirement for item in drafts if item.requirement.id == draft.requirement.id]
+        grouped = [
+            item.requirement
+            for item in drafts
+            if item.requirement.id == draft.requirement.id
+        ]
         if len(grouped) < 2 or draft.requirement.id in seen:
             continue
         seen.add(draft.requirement.id)
@@ -302,7 +319,9 @@ def _findings(
                 category="collision",
                 id=draft.requirement.id,
                 statement="\n".join(item.statement for item in ordered),
-                locations=tuple(location for item in ordered for location in item.locations),
+                locations=tuple(
+                    location for item in ordered for location in item.locations
+                ),
                 action=COLLISION_ACTION,
             )
         )
@@ -312,7 +331,9 @@ def _findings(
                 continue
             if identifier is not None and reference.requirement_id != identifier:
                 continue
-            findings.append(_reference_finding(reference, "unknown-reference", _UNKNOWN))
+            findings.append(
+                _reference_finding(reference, "unknown-reference", _UNKNOWN)
+            )
         if identifier is None:
             for malformed in scan.malformed:
                 findings.append(
@@ -320,14 +341,18 @@ def _findings(
                         category="malformed-reference",
                         id=None,
                         statement=None,
-                        locations=(Location(malformed.role, malformed.path, malformed.line),),
+                        locations=(
+                            Location(malformed.role, malformed.path, malformed.line),
+                        ),
                         action=_MALFORMED,
                     )
                 )
     return findings
 
 
-def _requirement_finding(requirement: Requirement, category: str, action: str) -> Finding:
+def _requirement_finding(
+    requirement: Requirement, category: str, action: str
+) -> Finding:
     return Finding(
         category=category,
         id=requirement.id,
@@ -357,11 +382,16 @@ def _category_counts(findings: tuple[Finding, ...] | list[Finding]) -> dict[str,
         "collision",
         "duplicate-statement",
     )
-    return {name: sum(1 for item in findings if item.category == name) for name in names}
+    return {
+        name: sum(1 for item in findings if item.category == name) for name in names
+    }
 
 
 def _summary_line(report: CheckReport) -> Text:
-    """Return the summary line. Styles mark the outcome and leave the words unchanged."""
+    """Return the summary line.
+
+    Styles mark the outcome and leave the words unchanged.
+    """
     # @req h7pii6
     counts = _category_counts(report.findings)
     ok = "true" if report.ok else "false"
@@ -392,7 +422,12 @@ def _finding_order(finding: Finding) -> tuple[str, int, int, str]:
     if not finding.locations:
         return ("", 0, _CATEGORY_ORDER.get(finding.category, 99), finding.id or "")
     first = finding.locations[0]
-    return (first.path, first.line, _CATEGORY_ORDER.get(finding.category, 99), finding.id or "")
+    return (
+        first.path,
+        first.line,
+        _CATEGORY_ORDER.get(finding.category, 99),
+        finding.id or "",
+    )
 
 
 def _anchor_path(finding: Finding) -> str:

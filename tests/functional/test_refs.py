@@ -34,7 +34,11 @@ def test_scan_text_accepts_notes_and_rejects_bad_tokens() -> None:
         ]
     )
     references, malformed = scan_text(text, role="source", path="src/a.py")
-    assert [item.requirement_id for item in references] == ["abcdef", "222222", "333333"]
+    assert [item.requirement_id for item in references] == [
+        "abcdef",
+        "222222",
+        "333333",
+    ]
     assert references[0].line == 1
     assert len(malformed) == 3
     assert all(item.line in {3, 4, 5} for item in malformed)
@@ -51,7 +55,9 @@ def test_scan_roots_skips_symlinks_spec_and_invalid_utf8(project: Path) -> None:
     # @req jpb6ny
     spec = project / "SPECIFICATION.md"
     spec.write_text(f"The tool MUST run.\n# {_marked('abcdef')}\n", encoding="utf-8")
-    (project / "src" / "real.py").write_text(f"# {_marked('abcdef')}\n", encoding="utf-8")
+    (project / "src" / "real.py").write_text(
+        f"# {_marked('abcdef')}\n", encoding="utf-8"
+    )
     outside = project / "outside.py"
     outside.write_text(f"# {_marked('222222')}\n", encoding="utf-8")
     (project / "src" / "link.py").symlink_to(outside)
@@ -67,7 +73,9 @@ def test_scan_roots_skips_symlinks_spec_and_invalid_utf8(project: Path) -> None:
     assert scan.errors == []
 
 
-def test_marker_inside_the_specification_is_not_a_source_reference(project: Path) -> None:
+def test_marker_inside_the_specification_is_not_a_source_reference(
+    project: Path,
+) -> None:
     # @req qbic42
     spec = project / "src" / "SPEC.md"
     spec.write_text(f"The tool MUST run.\n# {_marked('abcdef')}\n", encoding="utf-8")

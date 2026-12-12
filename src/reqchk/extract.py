@@ -177,7 +177,9 @@ def _collect_paragraph(lines: list[str], index: int) -> tuple[str, int, int]:
     start = index
     collected = [lines[index].strip()]
     index += 1
-    while index < len(lines) and lines[index].strip() and not _is_boundary(lines[index]):
+    while (
+        index < len(lines) and lines[index].strip() and not _is_boundary(lines[index])
+    ):
         collected.append(lines[index].strip())
         index += 1
     return "\n".join(collected), start, index
@@ -237,7 +239,9 @@ def _skip_fence(lines: list[str], index: int) -> int:
 
 def _skip_footnote(lines: list[str], index: int) -> int:
     index += 1
-    while index < len(lines) and (lines[index].startswith("    ") or lines[index].startswith("\t")):
+    while index < len(lines) and (
+        lines[index].startswith("    ") or lines[index].startswith("\t")
+    ):
         index += 1
     return index
 
@@ -277,7 +281,11 @@ def _is_fence(line: str) -> bool:
 
 def _is_setext(line: str) -> bool:
     stripped = line.strip()
-    return len(stripped) >= 3 and _SETEXT.fullmatch(line) is not None and len(set(stripped)) == 1
+    return (
+        len(stripped) >= 3
+        and _SETEXT.fullmatch(line) is not None
+        and len(set(stripped)) == 1
+    )
 
 
 def _is_thematic(line: str) -> bool:

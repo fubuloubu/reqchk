@@ -1,0 +1,17 @@
+# Each id is optional. `language: python` installs this package so the `req`
+# command exists. It does not select Python files. `pass_filenames: false`
+# and `always_run: true` run the command once per commit on the whole tree.
+- id: req-check
+  name: req check
+  description: Fail when a requirement has no source or test reference, or a reference names an identifier that is not live.
+  entry: req check
+  language: python
+  pass_filenames: false
+  always_run: true
+- id: req-diff
+  name: req diff
+  description: Fail when requirement changes since HEAD are not linked in source and tests.
+  entry: req diff
+  language: python
+  pass_filenames: false
+  always_run: true

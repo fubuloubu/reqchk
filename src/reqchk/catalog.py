@@ -14,7 +14,9 @@ from reqchk.extract import Sentence, extract_sentences
 from reqchk.identify import KEYWORDS, keyword_spans, requirement_id
 from reqchk.refs import Reference, Scan, load_settings, scan_roots
 
-COLLISION_ACTION = "Reword one of these statements so each requirement has its own identifier."
+COLLISION_ACTION = (
+    "Reword one of these statements so each requirement has its own identifier."
+)
 _STATUS_ORDER = {
     "missing-both": 0,
     "missing-source": 1,
@@ -204,7 +206,9 @@ def build_catalog(
     if gaps:
         selected = [item for item in selected if item.status != "complete"]
     if section is not None:
-        selected = [item for item in selected if _section_matches(item.section, section)]
+        selected = [
+            item for item in selected if _section_matches(item.section, section)
+        ]
     if keyword is not None:
         selected = [item for item in selected if keyword in item.keywords]
     findings = _collisions(drafts)
@@ -335,7 +339,9 @@ def _display_path(path: Path) -> str:
         return path.as_posix()
 
 
-def _drafts(sentences: list[Sentence], spec_path: str, references: list[Reference]) -> list[_Draft]:
+def _drafts(
+    sentences: list[Sentence], spec_path: str, references: list[Reference]
+) -> list[_Draft]:
     # @req bb7gf3
     # @req 7s532z
     # @req icdkon
@@ -352,12 +358,18 @@ def _drafts(sentences: list[Sentence], spec_path: str, references: list[Referenc
         identifier = requirement_id(first.normalized)
         matched = by_id.get(identifier, [])
         source = tuple(
-            Location(item.role, item.path, item.line) for item in matched if item.role == "source"
+            Location(item.role, item.path, item.line)
+            for item in matched
+            if item.role == "source"
         )
         tests = tuple(
-            Location(item.role, item.path, item.line) for item in matched if item.role == "test"
+            Location(item.role, item.path, item.line)
+            for item in matched
+            if item.role == "test"
         )
-        locations = tuple(Location("spec", spec_path, sentence.line) for _, sentence in items)
+        locations = tuple(
+            Location("spec", spec_path, sentence.line) for _, sentence in items
+        )
         drafts.append(
             _Draft(
                 document_index,
@@ -402,12 +414,16 @@ def _collisions(drafts: list[_Draft]) -> tuple[Finding, ...]:
     return tuple(findings)
 
 
-def _sorted(selected: list[Requirement], drafts: list[_Draft], sort: str) -> list[Requirement]:
+def _sorted(
+    selected: list[Requirement], drafts: list[_Draft], sort: str
+) -> list[Requirement]:
     order = {id(draft.requirement): draft.document_index for draft in drafts}
     if sort == "id":
         return sorted(selected, key=lambda item: (item.id, order[id(item)]))
     if sort == "status":
-        return sorted(selected, key=lambda item: (_STATUS_ORDER[item.status], order[id(item)]))
+        return sorted(
+            selected, key=lambda item: (_STATUS_ORDER[item.status], order[id(item)])
+        )
     return sorted(selected, key=lambda item: order[id(item)])
 
 
@@ -467,7 +483,9 @@ def _column_widths(
     budget = max(console_width - 2 * columns - (columns + 1), columns * 3)
     id_width = 6
     section_width = min(_widest(["Section", *section_lines]), 28)
-    location_width = min(_widest(["Location", *location_lines]), 28) if show_location else 0
+    location_width = (
+        min(_widest(["Location", *location_lines]), 28) if show_location else 0
+    )
     source_need = _widest([source_header, *source_lines])
     test_need = _widest([test_header, *test_lines])
     statement_floor = 20
@@ -488,7 +506,9 @@ def _column_widths(
         source_gap = source_need - source_width
         test_gap = test_need - test_width
         if extra > 0 and source_gap + test_gap > 0:
-            source_share = min(source_gap, round(extra * source_gap / (source_gap + test_gap)))
+            source_share = min(
+                source_gap, round(extra * source_gap / (source_gap + test_gap))
+            )
             source_width += source_share
             extra -= source_share
             test_width += min(test_gap, extra)
@@ -529,7 +549,9 @@ def _location_lines(report: CatalogReport) -> list[str]:
 def _reference_lines(report: CatalogReport, role: str, root: str) -> list[str]:
     lines: list[str] = []
     for item in report.requirements:
-        references = item.source_references if role == "source" else item.test_references
+        references = (
+            item.source_references if role == "source" else item.test_references
+        )
         lines.extend(_link_cell(references, root).plain.split("\n"))
     return lines
 
@@ -550,7 +572,8 @@ def _section_cell(section: str) -> Text:
     if not section:
         return Text("")
     lines = [
-        f"{'#' * (depth + 1)} {heading}" for depth, heading in enumerate(section.split(" > "))
+        f"{'#' * (depth + 1)} {heading}"
+        for depth, heading in enumerate(section.split(" > "))
     ]
     return Text("\n".join(lines))
 
@@ -568,7 +591,10 @@ def _link_cell(locations: tuple[Location, ...], root: str = "") -> Text:
 
 
 def _format_locations(locations: tuple[Location, ...], root: str = "") -> str:
-    return "\n".join(f"{_path_under_root(location.path, root)}:{location.line}" for location in locations)
+    return "\n".join(
+        f"{_path_under_root(location.path, root)}:{location.line}"
+        for location in locations
+    )
 
 
 def _path_under_root(path: str, root: str) -> str:
@@ -590,8 +616,12 @@ def _requirement_dict(item: Requirement) -> dict[str, Any]:
         "location": _location_dict(item.location),
         "locations": [_location_dict(location) for location in item.locations],
         "statement": item.statement,
-        "source_references": [_location_dict(location) for location in item.source_references],
-        "test_references": [_location_dict(location) for location in item.test_references],
+        "source_references": [
+            _location_dict(location) for location in item.source_references
+        ],
+        "test_references": [
+            _location_dict(location) for location in item.test_references
+        ],
     }
 
 

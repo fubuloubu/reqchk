@@ -5,6 +5,7 @@ import hashlib
 
 from reqchk.identify import keywords_in, normalize, requirement_id
 
+
 def test_keywords_prefer_the_longer_phrase_and_keep_order() -> None:
     # @req zaqoke
     # @req 4uey6b
@@ -51,7 +52,9 @@ def test_identifier_is_a_sha256_base32_prefix() -> None:
     # @req 4usdwz
     # @req scmn7n
     text = "The tool MUST be invocable as req."
-    expected = base64.b32encode(hashlib.sha256(text.encode()).digest()).decode().lower()[:6]
+    expected = (
+        base64.b32encode(hashlib.sha256(text.encode()).digest()).decode().lower()[:6]
+    )
     assert requirement_id(text) == expected
     assert requirement_id(text) == requirement_id(text)
 
@@ -63,7 +66,9 @@ def test_identifier_ignores_section_and_changes_with_wording() -> None:
     from reqchk.extract import extract_sentences
 
     statement = "The tool MUST move."
-    assert requirement_id(normalize(statement)) == requirement_id(normalize(f"  {statement}  "))
+    assert requirement_id(normalize(statement)) == requirement_id(
+        normalize(f"  {statement}  ")
+    )
     assert requirement_id(statement) != requirement_id("The tool MUST stay.")
     first = extract_sentences(f"# One\n\n{statement}\n")
     second = extract_sentences(f"# Two\n\n## Inner\n\n{statement}\n")

@@ -20,9 +20,54 @@ dependencies = [
 req = "reqchk.main:main"
 
 [dependency-groups]
-dev = [
+test = [
     "pytest>=9.2.0",
+]
+lint = [
+    "ruff>=0.14",
+    "ty>=1.4",
+    "mdformat>=0.7.22",
+    "mdformat-gfm>=0.3.5",
+    "mdformat-frontmatter>=0.4.1",
+    "mdformat-pyproject>=0.0.2",
+]
+dev = [
+    { include-group = "test" },
+    { include-group = "lint" },
+    "prek",
 ]
 
 [tool.pytest]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+extend-exclude = [
+    "tests/integration/comment_forms",
+    "tests/integration/natspec",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["reqchk"]
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "auto"
+indent-style = "space"
+docstring-code-format = true
+
+[tool.ty.src]
+include = ["src"]
+
+[tool.mdformat]
+number = true
+exclude = [
+    ".pytest_cache/**",
+    ".venv/**",
+    "tests/integration/comment_forms/**",
+    "tests/integration/natspec/**",
+]

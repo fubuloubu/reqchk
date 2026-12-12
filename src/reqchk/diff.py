@@ -21,7 +21,11 @@ from reqchk.refs import Reference, Scan, load_settings, scan_roots
 # A nearby replacement can be a smaller edit. Anywhere else the edit must be tiny.
 _NEAR_EDIT = Fraction(75, 100)
 _SMALL_EDIT = Fraction(92, 100)
-_CATEGORY_STYLE = {"changed": "bold cyan", "removed": "bold yellow", "added": "bold green"}
+_CATEGORY_STYLE = {
+    "changed": "bold cyan",
+    "removed": "bold yellow",
+    "added": "bold green",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,7 +192,11 @@ def build_diff(baseline: str, working: str, scan: Scan) -> tuple[int, DiffReport
             findings.append(_change("removed", item.id, by_id.get(item.id, [])))
     for item in added:
         if item.id not in paired_new:
-            findings.append(_change("added", item.id, by_id.get(item.id, []), statement=item.statement))
+            findings.append(
+                _change(
+                    "added", item.id, by_id.get(item.id, []), statement=item.statement
+                )
+            )
     code = _exit_code(findings)
     report = DiffReport(
         command="diff",
@@ -218,7 +226,9 @@ def _is_covered(change: Change) -> bool:
     if change.category == "changed":
         fresh_source = any(item.stale is False for item in change.source_references)
         fresh_test = any(item.stale is False for item in change.test_references)
-        stale = any(item.stale for item in (*change.source_references, *change.test_references))
+        stale = any(
+            item.stale for item in (*change.source_references, *change.test_references)
+        )
         return fresh_source and fresh_test and not stale
     if change.category == "added":
         return bool(change.source_references) and bool(change.test_references)
@@ -262,7 +272,11 @@ def render_text(report: DiffReport, console: Console | None = None) -> None:
     for index, finding in enumerate(report.findings):
         if index:
             output.print()
-        output.print(_finding_text(finding, output.size.width), highlight=False, overflow="ignore")
+        output.print(
+            _finding_text(finding, output.size.width),
+            highlight=False,
+            overflow="ignore",
+        )
     if report.findings:
         output.print()
     output.print(_summary_line(report), highlight=False, overflow="ignore")
@@ -286,7 +300,9 @@ def _read_baseline(spec: Path, cwd: Path) -> tuple[str | None, str | None]:
     if top.returncode != 0:
         return None, _git_error(top)
     try:
-        relative = spec.resolve().relative_to(Path(top.stdout.decode().strip()).resolve())
+        relative = spec.resolve().relative_to(
+            Path(top.stdout.decode().strip()).resolve()
+        )
     except ValueError:
         return None, f"{spec} is outside the git working tree."
     git_path = relative.as_posix()
@@ -331,12 +347,18 @@ def _replaced_spans(baseline: str, working: str) -> tuple[tuple[range, range], .
     for tag, old_start, old_end, new_start, new_end in matcher.get_opcodes():
         if tag != "replace":
             continue
-        spans.append((range(old_start + 1, old_end + 1), range(new_start + 1, new_end + 1)))
+        spans.append(
+            (range(old_start + 1, old_end + 1), range(new_start + 1, new_end + 1))
+        )
     return tuple(spans)
 
 
-def _near(old: _Requirement, new: _Requirement, spans: tuple[tuple[range, range], ...]) -> bool:
-    return any(old.line in old_span and new.line in new_span for old_span, new_span in spans)
+def _near(
+    old: _Requirement, new: _Requirement, spans: tuple[tuple[range, range], ...]
+) -> bool:
+    return any(
+        old.line in old_span and new.line in new_span for old_span, new_span in spans
+    )
 
 
 def _pairs(
@@ -441,8 +463,12 @@ def _change_dict(change: Change) -> dict[str, Any]:
     elif change.category == "added":
         # @req ksrqva
         payload["statement"] = change.statement
-    payload["source_references"] = [_location_dict(item) for item in change.source_references]
-    payload["test_references"] = [_location_dict(item) for item in change.test_references]
+    payload["source_references"] = [
+        _location_dict(item) for item in change.source_references
+    ]
+    payload["test_references"] = [
+        _location_dict(item) for item in change.test_references
+    ]
     return payload
 
 
@@ -450,7 +476,11 @@ def _location_dict(location: Location) -> dict[str, Any]:
     # @req r5o6gr
     # @req nrafi7
     # @req p7mhfe
-    payload: dict[str, Any] = {"role": location.role, "path": location.path, "line": location.line}
+    payload: dict[str, Any] = {
+        "role": location.role,
+        "path": location.path,
+        "line": location.line,
+    }
     if location.stale is not None:
         payload["stale"] = location.stale
     return payload
@@ -473,7 +503,11 @@ def _finding_text(change: Change, width: int) -> Text:
     block = _fit(header, width, prefix="", prefix_first=False)
     if change.statement and change.category in {"changed", "added"}:
         block.append("\n")
-        block.append_text(_fit(_statement_text(change.statement), width, prefix="  ", prefix_first=True))
+        block.append_text(
+            _fit(
+                _statement_text(change.statement), width, prefix="  ", prefix_first=True
+            )
+        )
     for location in (*change.source_references, *change.test_references):
         line = Text()
         if location.stale:
@@ -495,12 +529,18 @@ def _statement_text(statement: str) -> Text:
 
 
 def _summary_line(report: DiffReport) -> Text:
-    """Return the summary line. Styles mark the outcome and leave the words unchanged."""
+    """Return the summary line.
+
+    Styles mark the outcome and leave the words unchanged.
+    """
     # @req nofiot
     # @req bh4632
     line = Text()
     line.append("diff  ok=")
-    line.append("true" if report.ok else "false", style="bold green" if report.ok else "bold red")
+    line.append(
+        "true" if report.ok else "false",
+        style="bold green" if report.ok else "bold red",
+    )
     line.append("  changed=")
     line.append(str(report.changed), style="bold cyan" if report.changed else None)
     line.append("  added=")

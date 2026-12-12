@@ -70,7 +70,9 @@ def test_small_wording_change_is_one_changed_finding(
     _write(project / "src" / "b.py", f"# {_MARK} {old_id}\n")
     _write(project / "src" / "a.py", f"# {_MARK} {old_id}\n# {_MARK} {kept_id}\n")
     _write(project / "src" / "a_late.py", f"# {_MARK} {old_id} note\n")
-    _write(project / "tests" / "test_parse.py", f"# {_MARK} {old_id}\n# {_MARK} {new_id}\n")
+    _write(
+        project / "tests" / "test_parse.py", f"# {_MARK} {old_id}\n# {_MARK} {new_id}\n"
+    )
     _write(project / "src" / "noise.py", f"# {_MARK} {old_id}\n")
     _write(project / ".reqchk.toml", 'ignore = ["src/noise.py"]\n')
     _commit(project)
@@ -84,7 +86,12 @@ def test_small_wording_change_is_one_changed_finding(
     payload = json.loads(captured.out)
     assert payload["command"] == "diff"
     assert payload["ok"] is False
-    assert payload["summary"] == {"changed": 1, "added": 0, "removed": 0, "skipped_files": 0}
+    assert payload["summary"] == {
+        "changed": 1,
+        "added": 0,
+        "removed": 0,
+        "skipped_files": 0,
+    }
     assert [item["category"] for item in payload["findings"]] == ["changed"]
     changed = payload["findings"][0]
     assert changed["id"] == old_id
@@ -103,18 +110,25 @@ def test_small_wording_change_is_one_changed_finding(
     assert _snapshot(project) == before
 
     capsys.readouterr()
-    with pytest.raises(SystemExit) as text:
+    with pytest.raises(SystemExit):
         main(["diff"])
     rendered = capsys.readouterr().out
     assert rendered.index(f"changed {old_id} → {new_id}") < rendered.index(f"\n  {new}")
     assert rendered.index(f"\n  {new}") < rendered.index("\n  stale source src/a.py:1")
-    assert rendered.index("\n  stale source src/b.py:1") < rendered.index("\n  stale test tests/test_parse.py:1")
-    assert rendered.index("\n  stale test tests/test_parse.py:1") < rendered.index("\n  test tests/test_parse.py:2")
+    assert rendered.index("\n  stale source src/b.py:1") < rendered.index(
+        "\n  stale test tests/test_parse.py:1"
+    )
+    assert rendered.index("\n  stale test tests/test_parse.py:1") < rendered.index(
+        "\n  test tests/test_parse.py:2"
+    )
     assert "\n  stale test tests/test_parse.py:2" not in rendered
     assert f"removed {old_id}" not in rendered
     assert f"added {new_id}" not in rendered
     assert rendered.strip().endswith("skipped_files=0")
-    assert rendered.strip().splitlines()[-1] == "diff  ok=false  changed=1  added=0  removed=0  skipped_files=0"
+    assert (
+        rendered.strip().splitlines()[-1]
+        == "diff  ok=false  changed=1  added=0  removed=0  skipped_files=0"
+    )
     assert "src/noise.py" not in rendered
 
 
@@ -176,7 +190,9 @@ def test_covered_requires_links_for_added_and_none_for_removed() -> None:
     empty = Scan(references=[], malformed=[], skipped=[], errors=[])
 
     code, removed = build_diff(f"{red}\n", "", empty)
-    assert code == 0 and removed.ok is True and removed.findings[0].category == "removed"
+    assert (
+        code == 0 and removed.ok is True and removed.findings[0].category == "removed"
+    )
 
     leftover = Scan(
         references=[Reference("source", "src/a.py", 1, red_id)],
@@ -219,7 +235,9 @@ def test_covered_requires_links_for_added_and_none_for_removed() -> None:
     assert code == 0 and same.findings == ()
 
 
-def test_document_order_and_an_unchanged_identifier_set(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_document_order_and_an_unchanged_identifier_set(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req zgo2p7
     # @req atibvv
     # @req 6ls53t
@@ -244,7 +262,11 @@ def test_document_order_and_an_unchanged_identifier_set(project: Path, capsys: p
         requirement_id(green),
         requirement_id(yellow),
     ]
-    assert [item["category"] for item in payload["findings"]] == ["removed", "added", "added"]
+    assert [item["category"] for item in payload["findings"]] == [
+        "removed",
+        "added",
+        "added",
+    ]
 
     _write(project / "SPECIFICATION.md", f"{red}\n\n{blue}\n")
     with pytest.raises(SystemExit) as same:
@@ -301,7 +323,10 @@ def test_a_nearby_rewrite_uses_a_lower_threshold_than_a_moved_sentence() -> None
     # @req nnfyh3
     empty = Scan(references=[], malformed=[], skipped=[], errors=[])
     nearby_old = "The baseline MUST be the blob of the specification path at HEAD."
-    nearby_new = "req diff MUST read the baseline from the git blob of the specification path at HEAD."
+    nearby_new = (
+        "req diff MUST read the baseline from the git blob "
+        "of the specification path at HEAD."
+    )
     _code, nearby = build_diff(f"{nearby_old}\n", f"{nearby_new}\n", empty)
     assert [(item.category, item.id, item.new_id) for item in nearby.findings] == [
         ("changed", requirement_id(nearby_old), requirement_id(nearby_new)),
@@ -318,7 +343,9 @@ def test_a_nearby_rewrite_uses_a_lower_threshold_than_a_moved_sentence() -> None
     moved_old = "The length field MUST be validated before the body is read."
     kept = "The trailer MUST be ignored."
     moved_new = "The length field MUST be validated before the body is parsed."
-    _code, moved = build_diff(f"{moved_old}\n\n{kept}\n", f"{kept}\n\n{moved_new}\n", empty)
+    _code, moved = build_diff(
+        f"{moved_old}\n\n{kept}\n", f"{kept}\n\n{moved_new}\n", empty
+    )
     assert [(item.category, item.id, item.new_id) for item in moved.findings] == [
         ("changed", requirement_id(moved_old), requirement_id(moved_new)),
     ]
@@ -374,7 +401,9 @@ def test_absent_baseline_adds_every_working_identifier(
             "category": "added",
             "id": requirement_id(sentence),
             "statement": sentence,
-            "source_references": [{"role": "source", "path": "src/widget.py", "line": 1}],
+            "source_references": [
+                {"role": "source", "path": "src/widget.py", "line": 1}
+            ],
             "test_references": [],
         }
     ]
@@ -399,7 +428,9 @@ def test_deleted_working_copy_removes_every_baseline_identifier(
     assert [item["category"] for item in payload["findings"]] == ["removed"]
     removed = payload["findings"][0]
     assert removed["id"] == requirement_id(sentence)
-    assert removed["source_references"] == [{"role": "source", "path": "src/widget.py", "line": 1}]
+    assert removed["source_references"] == [
+        {"role": "source", "path": "src/widget.py", "line": 1}
+    ]
     assert removed["test_references"] == []
 
 
@@ -427,7 +458,10 @@ def test_spec_option_selects_the_compared_path(
         main(["diff", "--format", "json", "--spec", "OTHER.md"])
     assert selected.value.code == 1
     payload = json.loads(capsys.readouterr().out)
-    assert [item["id"] for item in payload["findings"]] == [requirement_id(old), requirement_id(new)]
+    assert [item["id"] for item in payload["findings"]] == [
+        requirement_id(old),
+        requirement_id(new),
+    ]
 
     outside = tmp_path_factory.mktemp("outside-repo") / "outside.md"
     _write(outside, f"{new}\n")
@@ -507,7 +541,9 @@ def test_diff_exits_2_when_git_or_the_baseline_cannot_be_read(
     assert "not valid UTF-8" in captured.err
 
 
-def test_shared_options_are_accepted(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_shared_options_are_accepted(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req xrsens
     # @req gquynu
     # @req qduh22
@@ -576,7 +612,9 @@ def test_color_does_not_change_diff_report_characters() -> None:
     colored = _capture(report, force=True)
     assert plain == colored
     assert "\x1b[" not in plain
-    assert _capture(report, force=False, width=40) == _capture(report, force=True, width=40)
+    assert _capture(report, force=False, width=40) == _capture(
+        report, force=True, width=40
+    )
     ansi = _capture(report, force=True, styles=True)
     assert "\x1b[" in ansi
     assert re.sub(r"\x1b\[[0-9;]*m", "", ansi) == plain
@@ -586,10 +624,18 @@ def test_color_does_not_change_diff_report_characters() -> None:
     assert "→" not in plain
     assert "stale" not in plain
     assert "\n  source src/b.py:3" in plain
-    assert plain.index("\n  source src/b.py:3") < plain.index("\n  test tests/test_b.py:4")
-    assert plain.strip().splitlines()[-1] == "diff  ok=false  changed=0  added=1  removed=1  skipped_files=1"
+    assert plain.index("\n  source src/b.py:3") < plain.index(
+        "\n  test tests/test_b.py:4"
+    )
+    assert (
+        plain.strip().splitlines()[-1]
+        == "diff  ok=false  changed=0  added=1  removed=1  skipped_files=1"
+    )
     summary = _summary_line(report)
-    assert summary.plain == "diff  ok=false  changed=0  added=1  removed=1  skipped_files=1"
+    assert (
+        summary.plain
+        == "diff  ok=false  changed=0  added=1  removed=1  skipped_files=1"
+    )
     assert ("bold red", "false") in _pieces(summary)
     assert ("bold green", "1") in _pieces(summary)
     assert ("bold yellow", "1") in _pieces(summary)
@@ -628,11 +674,21 @@ def test_build_diff_orders_locations_by_path_and_line() -> None:
         "The widget MUST be red.\n",
         Scan(
             references=[
-                Reference("source", "src/b.py", 1, requirement_id("The widget MUST be red.")),
-                Reference("source", "src/a.py", 5, requirement_id("The widget MUST be red.")),
-                Reference("test", "tests/b.py", 2, requirement_id("The widget MUST be red.")),
-                Reference("source", "src/a.py", 2, requirement_id("The widget MUST be red.")),
-                Reference("test", "tests/a.py", 8, requirement_id("The widget MUST be red.")),
+                Reference(
+                    "source", "src/b.py", 1, requirement_id("The widget MUST be red.")
+                ),
+                Reference(
+                    "source", "src/a.py", 5, requirement_id("The widget MUST be red.")
+                ),
+                Reference(
+                    "test", "tests/b.py", 2, requirement_id("The widget MUST be red.")
+                ),
+                Reference(
+                    "source", "src/a.py", 2, requirement_id("The widget MUST be red.")
+                ),
+                Reference(
+                    "test", "tests/a.py", 8, requirement_id("The widget MUST be red.")
+                ),
             ],
             malformed=[],
             skipped=[],
@@ -663,7 +719,16 @@ def _git_init(cwd: Path) -> None:
 
 def _commit(cwd: Path) -> None:
     _git(cwd, "add", "-A")
-    _git(cwd, "-c", "user.name=req", "-c", "user.email=req@example.com", "commit", "-m", "snapshot")
+    _git(
+        cwd,
+        "-c",
+        "user.name=req",
+        "-c",
+        "user.email=req@example.com",
+        "commit",
+        "-m",
+        "snapshot",
+    )
 
 
 def _git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -685,7 +750,9 @@ def _snapshot(cwd: Path) -> tuple[str, str]:
     return head, status
 
 
-def _capture(report: DiffReport, force: bool, width: int = 80, styles: bool = False) -> str:
+def _capture(
+    report: DiffReport, force: bool, width: int = 80, styles: bool = False
+) -> str:
     console = Console(
         width=width,
         height=25,
@@ -700,8 +767,9 @@ def _capture(report: DiffReport, force: bool, width: int = 80, styles: bool = Fa
 
 def _pieces(text: Text) -> list[tuple[str, str]]:
     return [
-        (span.style if isinstance(span.style, str) else str(span.style), text.plain[span.start : span.end])
+        (
+            span.style if isinstance(span.style, str) else str(span.style),
+            text.plain[span.start : span.end],
+        )
         for span in text.spans
     ]
-
-

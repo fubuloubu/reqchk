@@ -14,7 +14,9 @@ from reqchk.main import main
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_help_goes_to_stdout_and_usage_without_a_command_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
+def test_help_goes_to_stdout_and_usage_without_a_command_exits_2(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     # @req zr7smh
     # @req 4v6v5d
     # @req lq63xx
@@ -52,7 +54,9 @@ def test_help_goes_to_stdout_and_usage_without_a_command_exits_2(capsys: pytest.
     assert "working copy" in show_captured.out.lower()
 
 
-def test_list_json_on_a_project(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_list_json_on_a_project(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req ohc47c
     # @req cxvfdi
     # @req pqmzsy
@@ -74,7 +78,9 @@ def test_list_json_on_a_project(project: Path, capsys: pytest.CaptureFixture[str
     assert payload["requirements"][0]["section"] == ""
 
 
-def test_positional_identifier_prints_one_requirement(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_positional_identifier_prints_one_requirement(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req wfbkbm
     (project / "SPECIFICATION.md").write_text(
         "The widget MUST be red.\n\nThe widget MUST be blue.\n",
@@ -88,9 +94,13 @@ def test_positional_identifier_prints_one_requirement(project: Path, capsys: pyt
     assert [item["id"] for item in payload["requirements"]] == [red]
 
 
-def test_empty_catalog_exits_0(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_empty_catalog_exits_0(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req ipvyep
-    (project / "SPECIFICATION.md").write_text("# Title\n\nNothing normative here.\n", encoding="utf-8")
+    (project / "SPECIFICATION.md").write_text(
+        "# Title\n\nNothing normative here.\n", encoding="utf-8"
+    )
     with pytest.raises(SystemExit) as exited:
         main(["list", "--format", "json"])
     assert exited.value.code == 0
@@ -100,11 +110,15 @@ def test_empty_catalog_exits_0(project: Path, capsys: pytest.CaptureFixture[str]
     assert payload["summary"]["skipped_files"] == 0
 
 
-def test_location_is_hidden_unless_requested(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_location_is_hidden_unless_requested(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req gzyyk4
     # @req r7seyd
     # @req sen3da
-    (project / "SPECIFICATION.md").write_text("The widget MUST be red.\n", encoding="utf-8")
+    (project / "SPECIFICATION.md").write_text(
+        "The widget MUST be red.\n", encoding="utf-8"
+    )
     with pytest.raises(SystemExit) as plain:
         main(["list"])
     plain_out = capsys.readouterr().out
@@ -119,11 +133,15 @@ def test_location_is_hidden_unless_requested(project: Path, capsys: pytest.Captu
     assert "Location" in located_out
 
 
-def test_skipped_paths_stay_hidden_until_requested(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_skipped_paths_stay_hidden_until_requested(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req dfnzba
     # @req is6fve
     # @req 62tskb
-    (project / "SPECIFICATION.md").write_text("The widget MUST be red.\n", encoding="utf-8")
+    (project / "SPECIFICATION.md").write_text(
+        "The widget MUST be red.\n", encoding="utf-8"
+    )
     (project / "src" / "bad.py").write_bytes(b"\xff")
     with pytest.raises(SystemExit) as plain:
         main(["list"])
@@ -137,7 +155,9 @@ def test_skipped_paths_stay_hidden_until_requested(project: Path, capsys: pytest
     assert "src/bad.py" in capsys.readouterr().out
 
 
-def test_section_and_keyword_options(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_section_and_keyword_options(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req acko4t
     # @req 5yx5xw
     # @req bjub6r
@@ -149,7 +169,9 @@ def test_section_and_keyword_options(project: Path, capsys: pytest.CaptureFixtur
         main(["list", "--section", "Commands", "--format", "json"])
     assert shown.value.code == 0
     payload = json.loads(capsys.readouterr().out)
-    assert [item["statement"] for item in payload["requirements"]] == ["The tool MUST run."]
+    assert [item["statement"] for item in payload["requirements"]] == [
+        "The tool MUST run."
+    ]
 
     with pytest.raises(SystemExit) as rejected:
         main(["list", "--keyword", "must"])
@@ -159,10 +181,14 @@ def test_section_and_keyword_options(project: Path, capsys: pytest.CaptureFixtur
     assert "must" in captured.err
 
 
-def test_unknown_sort_and_format_exit_2(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_unknown_sort_and_format_exit_2(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req i2yk4q
     # @req 5utpbb
-    (project / "SPECIFICATION.md").write_text("The widget MUST be red.\n", encoding="utf-8")
+    (project / "SPECIFICATION.md").write_text(
+        "The widget MUST be red.\n", encoding="utf-8"
+    )
     with pytest.raises(SystemExit) as sort_exit:
         main(["list", "--sort", "nope"])
     sort_captured = capsys.readouterr()
@@ -177,14 +203,18 @@ def test_unknown_sort_and_format_exit_2(project: Path, capsys: pytest.CaptureFix
     assert format_captured.out == ""
 
 
-def test_repository_list_matches_the_specification(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_repository_list_matches_the_specification(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     # @req 6cm37x
     # @req rpbokh
     # @req fnw6uy
     # @req ugxzd2
     # @req ywqwjr
     monkeypatch.chdir(ROOT)
-    sentences = extract_sentences((ROOT / "SPECIFICATION.md").read_text(encoding="utf-8"))
+    sentences = extract_sentences(
+        (ROOT / "SPECIFICATION.md").read_text(encoding="utf-8")
+    )
     with pytest.raises(SystemExit) as exited:
         main(["list", "--format", "json"])
     assert exited.value.code == 0
@@ -194,8 +224,16 @@ def test_repository_list_matches_the_specification(capsys: pytest.CaptureFixture
     assert [item["statement"] for item in payload["requirements"]] == [
         sentence.normalized for sentence in _unique(sentences)
     ]
-    target = next(sentence for sentence in sentences if sentence.normalized.startswith("The tool MUST be invocable"))
-    shown = next(item for item in payload["requirements"] if item["statement"] == target.normalized)
+    target = next(
+        sentence
+        for sentence in sentences
+        if sentence.normalized.startswith("The tool MUST be invocable")
+    )
+    shown = next(
+        item
+        for item in payload["requirements"]
+        if item["statement"] == target.normalized
+    )
     assert shown["id"] == requirement_id(target.normalized)
     assert shown["section"] == "Requirements > Commands"
 
@@ -222,7 +260,9 @@ def test_python_module_entry_point_prints_help() -> None:
     assert "list" in completed.stdout
 
 
-def test_check_section_keyword_and_unknown_identifier(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_check_section_keyword_and_unknown_identifier(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req ftrjgo
     # @req sz7yi2
     # @req 33dfn4
@@ -239,7 +279,10 @@ def test_check_section_keyword_and_unknown_identifier(project: Path, capsys: pyt
     payload = json.loads(capsys.readouterr().out)
     assert payload["command"] == "check"
     assert payload["ok"] is False
-    assert [item["statement"] for item in payload["findings"]] == ["The tool MUST run.", "The tool MUST run."]
+    assert [item["statement"] for item in payload["findings"]] == [
+        "The tool MUST run.",
+        "The tool MUST run.",
+    ]
 
     with pytest.raises(SystemExit) as rejected:
         main(["check", "--keyword", "must"])
@@ -258,7 +301,9 @@ def test_check_section_keyword_and_unknown_identifier(project: Path, capsys: pyt
     assert report["findings"] == []
 
 
-def test_repository_check_section_is_complete(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_repository_check_section_is_complete(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     # @req ftrjgo
     # @req zsjtmi
     # @req sz7yi2
@@ -275,7 +320,9 @@ def test_repository_check_section_is_complete(capsys: pytest.CaptureFixture[str]
     assert payload["findings"] == []
 
 
-def test_repository_check_is_complete(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_repository_check_is_complete(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     # @req e7uhke
     # @req hzae4p
     # @req fq4pg4

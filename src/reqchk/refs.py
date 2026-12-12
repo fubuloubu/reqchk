@@ -201,12 +201,17 @@ def _parse_toml(text: str, display: str) -> _FileSettings | str:
         return f"{display} is not valid TOML. {exc}"
     unknown = next((key for key in data if key not in _KEYS), None)
     if unknown is not None:
-        return f"{display} key {unknown} is not a marker, ignore, source, or tests setting."
+        return (
+            f"{display} key {unknown} is not a marker, ignore, source, "
+            "or tests setting."
+        )
 
     marker, marker_error = _string_key(data, "marker", display, "The marker is empty.")
     if marker_error:
         return marker_error
-    source, source_error = _string_key(data, "source", display, "The source root is empty.")
+    source, source_error = _string_key(
+        data, "source", display, "The source root is empty."
+    )
     if source_error:
         return source_error
     tests, tests_error = _string_key(data, "tests", display, "The test root is empty.")
@@ -216,7 +221,9 @@ def _parse_toml(text: str, display: str) -> _FileSettings | str:
     ignores: tuple[str, ...] | None = None
     if "ignore" in data:
         value = data["ignore"]
-        if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+        if not isinstance(value, list) or any(
+            not isinstance(item, str) for item in value
+        ):
             return f"{display} key ignore is not an array of strings."
         paths: list[str] = []
         for item in value:
@@ -258,7 +265,9 @@ def _normalize_ignore(path: Path, cwd: Path) -> str:
 
 
 def _is_ignored(relative: str, ignore: tuple[str, ...]) -> bool:
-    return any(relative == entry or relative.startswith(f"{entry}/") for entry in ignore)
+    return any(
+        relative == entry or relative.startswith(f"{entry}/") for entry in ignore
+    )
 
 
 def _scan_root(
@@ -296,9 +305,13 @@ def _scan_root(
     def on_error(error: OSError) -> None:
         errors.append(str(error))
 
-    for dirpath, dirnames, filenames in os.walk(root, followlinks=False, onerror=on_error):
+    for dirpath, dirnames, filenames in os.walk(
+        root, followlinks=False, onerror=on_error
+    ):
         directory = Path(dirpath)
-        dirnames[:] = sorted(name for name in dirnames if not (directory / name).is_symlink())
+        dirnames[:] = sorted(
+            name for name in dirnames if not (directory / name).is_symlink()
+        )
         for name in sorted(filenames):
             path = directory / name
             if path.is_symlink() or not path.is_file():

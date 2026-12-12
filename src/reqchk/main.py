@@ -34,11 +34,16 @@ def _usage() -> int:
 def catalog(
     identifier: str | None = None,
     *,
-    spec: Annotated[Path, Parameter(help="Specification file.")] = Path("SPECIFICATION.md"),
+    spec: Annotated[Path, Parameter(help="Specification file.")] = Path(
+        "SPECIFICATION.md"
+    ),
     src: Annotated[
         Path | None,
         Parameter(
-            help="Source root. Replaces the source root in .reqchk.toml. The built-in default is src.",
+            help=(
+                "Source root. Replaces the source root in .reqchk.toml. "
+                "The built-in default is src."
+            ),
             show_default=False,
         ),
     ] = None,
@@ -46,7 +51,10 @@ def catalog(
         Path | None,
         Parameter(
             name="tests",
-            help="Test root. Replaces the test root in .reqchk.toml. The built-in default is tests.",
+            help=(
+                "Test root. Replaces the test root in .reqchk.toml. "
+                "The built-in default is tests."
+            ),
             show_default=False,
         ),
     ] = None,
@@ -60,11 +68,21 @@ def catalog(
         Parameter(help="Reference marker. Replaces the marker in .reqchk.toml."),
     ] = None,
     sort: Literal["document", "id", "status"] = "document",
-    gaps: Annotated[bool, Parameter(help="Omit requirements whose status is complete.")] = False,
-    section: Annotated[str | None, Parameter(help="Only requirements in this section.")] = None,
-    keyword: Annotated[str | None, Parameter(help="Only requirements that use this keyword.")] = None,
-    location: Annotated[bool, Parameter(help="Show the specification path and line.")] = False,
-    skipped: Annotated[bool, Parameter(help="List files skipped because they are not valid UTF-8.")] = False,
+    gaps: Annotated[
+        bool, Parameter(help="Omit requirements whose status is complete.")
+    ] = False,
+    section: Annotated[
+        str | None, Parameter(help="Only requirements in this section.")
+    ] = None,
+    keyword: Annotated[
+        str | None, Parameter(help="Only requirements that use this keyword.")
+    ] = None,
+    location: Annotated[
+        bool, Parameter(help="Show the specification path and line.")
+    ] = False,
+    skipped: Annotated[
+        bool, Parameter(help="List files skipped because they are not valid UTF-8.")
+    ] = False,
 ) -> int:
     """Print the live requirements from the working copy."""
     # @req ohc47c
@@ -109,11 +127,16 @@ def catalog(
 def check(
     identifier: str | None = None,
     *,
-    spec: Annotated[Path, Parameter(help="Specification file.")] = Path("SPECIFICATION.md"),
+    spec: Annotated[Path, Parameter(help="Specification file.")] = Path(
+        "SPECIFICATION.md"
+    ),
     src: Annotated[
         Path | None,
         Parameter(
-            help="Source root. Replaces the source root in .reqchk.toml. The built-in default is src.",
+            help=(
+                "Source root. Replaces the source root in .reqchk.toml. "
+                "The built-in default is src."
+            ),
             show_default=False,
         ),
     ] = None,
@@ -121,7 +144,10 @@ def check(
         Path | None,
         Parameter(
             name="tests",
-            help="Test root. Replaces the test root in .reqchk.toml. The built-in default is tests.",
+            help=(
+                "Test root. Replaces the test root in .reqchk.toml. "
+                "The built-in default is tests."
+            ),
             show_default=False,
         ),
     ] = None,
@@ -134,8 +160,12 @@ def check(
         str | None,
         Parameter(help="Reference marker. Replaces the marker in .reqchk.toml."),
     ] = None,
-    section: Annotated[str | None, Parameter(help="Only requirements in this section.")] = None,
-    keyword: Annotated[str | None, Parameter(help="Only requirements that use this keyword.")] = None,
+    section: Annotated[
+        str | None, Parameter(help="Only requirements in this section.")
+    ] = None,
+    keyword: Annotated[
+        str | None, Parameter(help="Only requirements that use this keyword.")
+    ] = None,
 ) -> int:
     """Compare the working copy of the specification with source and tests."""
     # @req ftrjgo
@@ -169,11 +199,16 @@ def check(
 @app.command
 def diff(
     *,
-    spec: Annotated[Path, Parameter(help="Specification file.")] = Path("SPECIFICATION.md"),
+    spec: Annotated[Path, Parameter(help="Specification file.")] = Path(
+        "SPECIFICATION.md"
+    ),
     src: Annotated[
         Path | None,
         Parameter(
-            help="Source root. Replaces the source root in .reqchk.toml. The built-in default is src.",
+            help=(
+                "Source root. Replaces the source root in .reqchk.toml. "
+                "The built-in default is src."
+            ),
             show_default=False,
         ),
     ] = None,
@@ -181,7 +216,10 @@ def diff(
         Path | None,
         Parameter(
             name="tests",
-            help="Test root. Replaces the test root in .reqchk.toml. The built-in default is tests.",
+            help=(
+                "Test root. Replaces the test root in .reqchk.toml. "
+                "The built-in default is tests."
+            ),
             show_default=False,
         ),
     ] = None,
@@ -195,7 +233,10 @@ def diff(
         Parameter(help="Reference marker. Replaces the marker in .reqchk.toml."),
     ] = None,
 ) -> int:
-    """Show requirements changed, added, or removed since HEAD, and where source and tests reference them."""
+    """Show requirements changed, added, or removed since HEAD.
+
+    Include the source and test lines that reference them.
+    """
     # @req ykk3pc
     # @req xrsens
     # @req gquynu

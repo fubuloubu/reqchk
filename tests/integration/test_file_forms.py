@@ -41,11 +41,16 @@ def test_comment_and_docstring_forms_are_text_references(
     _assert_markers_sit_on_their_lines(FORMS, identifiers, _DEFAULT)
     _assert_block_opens_before_the_marker(FORMS / "src" / "block.js", "/*", _DEFAULT)
     _assert_block_opens_before_the_marker(FORMS / "src" / "page.html", "<!--", _DEFAULT)
-    _assert_block_opens_before_the_marker(FORMS / "src" / "widget.lua", "--[[", _DEFAULT)
+    _assert_block_opens_before_the_marker(
+        FORMS / "src" / "widget.lua", "--[[", _DEFAULT
+    )
     _assert_block_opens_before_the_marker(FORMS / "src" / "Widget.hs", "{-", _DEFAULT)
-    module = _identifier("A Python module docstring MUST carry a requirement reference.")
+    module = _identifier(
+        "A Python module docstring MUST carry a requirement reference."
+    )
     function = _identifier(
-        "A Python function docstring that uses single quotes MUST carry a requirement reference."
+        "A Python function docstring that uses single quotes "
+        "MUST carry a requirement reference."
     )
     docstrings = (FORMS / "src" / "docstrings.py").read_text(encoding="utf-8")
     assert docstrings.splitlines()[0].startswith('"""')
@@ -69,20 +74,27 @@ def test_natspec_project_uses_its_configured_marker(
     settings, failure = load_settings(NATSPEC, marker=None, ignore=())
     assert failure is None and settings is not None
     assert settings.marker == "req:"
-    _assert_markers_sit_on_their_lines(NATSPEC, _identifiers(NATSPEC / "SPECIFICATION.md"), settings.marker)
+    _assert_markers_sit_on_their_lines(
+        NATSPEC, _identifiers(NATSPEC / "SPECIFICATION.md"), settings.marker
+    )
     solidity = (NATSPEC / "src" / "Token.sol").read_text(encoding="utf-8")
     assert "@notice" in solidity
     assert settings.marker in solidity
     assert _DEFAULT + " " not in solidity
 
-    overridden, overridden_payload, overridden_error = _check(capsys, "--marker", _DEFAULT)
+    overridden, overridden_payload, overridden_error = _check(
+        capsys, "--marker", _DEFAULT
+    )
     assert overridden_error == ""
     assert overridden == 1
     assert overridden_payload["ok"] is False
     assert overridden_payload["summary"]["with_source"] == 0
     assert overridden_payload["summary"]["with_tests"] == 0
     assert overridden_payload["summary"]["unknown_reference"] == 0
-    assert {item["category"] for item in overridden_payload["findings"]} == {"missing-source", "missing-test"}
+    assert {item["category"] for item in overridden_payload["findings"]} == {
+        "missing-source",
+        "missing-test",
+    }
 
 
 def test_repository_check_ignores_the_sample_projects(
@@ -96,7 +108,11 @@ def test_repository_check_ignores_the_sample_projects(
     code, payload, _error = _check(capsys)
     assert code == 0
     assert payload["ok"] is True
-    paths = [location["path"] for item in payload["findings"] for location in item["locations"]]
+    paths = [
+        location["path"]
+        for item in payload["findings"]
+        for location in item["locations"]
+    ]
     assert not any(path.startswith("tests/integration/comment_forms") for path in paths)
     assert not any(path.startswith("tests/integration/natspec") for path in paths)
 
@@ -111,20 +127,29 @@ def _check(capsys: pytest.CaptureFixture[str], *extra: str) -> tuple[int, dict, 
 
 
 def _identifiers(spec: Path) -> list[str]:
-    return [requirement_id(sentence.normalized) for sentence in extract_sentences(spec.read_text(encoding="utf-8"))]
+    return [
+        requirement_id(sentence.normalized)
+        for sentence in extract_sentences(spec.read_text(encoding="utf-8"))
+    ]
 
 
 def _identifier(sentence: str) -> str:
     return requirement_id(normalize(strip_markup(sentence)))
 
 
-def _assert_markers_sit_on_their_lines(root: Path, identifiers: list[str], marker: str) -> None:
-    scan = scan_roots(root / "src", root / "tests", root / "SPECIFICATION.md", marker=marker)
+def _assert_markers_sit_on_their_lines(
+    root: Path, identifiers: list[str], marker: str
+) -> None:
+    scan = scan_roots(
+        root / "src", root / "tests", root / "SPECIFICATION.md", marker=marker
+    )
     assert scan.errors == []
     assert scan.malformed == []
     assert {item.requirement_id for item in scan.references} == set(identifiers)
     for item in scan.references:
-        line = (root / item.path).read_text(encoding="utf-8").splitlines()[item.line - 1]
+        line = (
+            (root / item.path).read_text(encoding="utf-8").splitlines()[item.line - 1]
+        )
         assert marker in line
         assert item.requirement_id in line
 

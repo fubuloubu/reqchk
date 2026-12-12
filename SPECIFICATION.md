@@ -252,7 +252,7 @@ An unknown `--sort` value MUST make the tool exit 2.
 
 `--gaps` MUST omit requirements whose status is `complete`.
 
-`--section TEXT` MUST keep a requirement only when its recorded section equals TEXT, starts with TEXT followed by ` > `, or contains TEXT as one heading.
+`--section TEXT` MUST keep a requirement only when its recorded section equals TEXT, starts with TEXT followed by `  >  `, or contains TEXT as one heading.
 
 `--keyword TEXT` MUST keep a requirement only when TEXT is one of that requirement's recorded keywords.
 
@@ -306,7 +306,7 @@ The text display MUST put the test root in the test-reference column header.
 
 The text display MUST show each source reference and each test reference as a path relative to the root in its column header, followed by a colon and its line.
 
-The recorded section MUST be the heading path from the outermost heading through the innermost heading, joined by ` > `.
+The recorded section MUST be the heading path from the outermost heading through the innermost heading, joined by `  >  `.
 
 A statement before any heading MUST have an empty section.
 
@@ -374,7 +374,7 @@ The `check` summary MUST include `requirements`, `with_source`, `with_tests`, `m
 
 When `req check` exits 1, it MUST still write the report to standard output.
 
-`--section TEXT` MUST keep a check finding only when that finding belongs to a live requirement whose recorded section equals TEXT, starts with TEXT followed by ` > `, or contains TEXT as one heading.
+`--section TEXT` MUST keep a check finding only when that finding belongs to a live requirement whose recorded section equals TEXT, starts with TEXT followed by `  >  `, or contains TEXT as one heading.
 
 `--keyword TEXT` MUST keep a check finding only when that finding belongs to a live requirement and TEXT is one of that requirement's recorded keywords.
 

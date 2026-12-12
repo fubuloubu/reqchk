@@ -29,13 +29,21 @@ def test_custom_marker_is_literal_and_bounded() -> None:
         path="src/token.sol",
         marker="req:",
     )
-    assert [item.requirement_id for item in references] == ["abcdef", "555555", "666666"]
+    assert [item.requirement_id for item in references] == [
+        "abcdef",
+        "555555",
+        "666666",
+    ]
     assert malformed == []
-    default_refs, _ = scan_text(f"{DEFAULT_MARKER} abcdef\n", role="source", path="src/a.py")
+    default_refs, _ = scan_text(
+        f"{DEFAULT_MARKER} abcdef\n", role="source", path="src/a.py"
+    )
     assert [item.requirement_id for item in default_refs] == ["abcdef"]
 
 
-def test_ignore_skips_a_file_and_a_directory_without_recording_it(project: Path) -> None:
+def test_ignore_skips_a_file_and_a_directory_without_recording_it(
+    project: Path,
+) -> None:
     # @req 5gsiiv
     # @req sybahi
     # @req tyxoae
@@ -66,15 +74,21 @@ def test_toml_supplies_the_marker_and_ignore_paths(project: Path) -> None:
     # @req pqmzsy
     # @req cgnzyh
     # @req dy7frr
-    (project / "SPECIFICATION.md").write_text("The widget MUST be red.\n", encoding="utf-8")
+    (project / "SPECIFICATION.md").write_text(
+        "The widget MUST be red.\n", encoding="utf-8"
+    )
     identifier = requirement_id("The widget MUST be red.")
-    (project / "src" / "token.sol").write_text(f"/// req: {identifier}\n", encoding="utf-8")
+    (project / "src" / "token.sol").write_text(
+        f"/// req: {identifier}\n", encoding="utf-8"
+    )
     (project / "src" / "noise.sol").write_text("/// req: 222222\n", encoding="utf-8")
-    (project / "tests" / "test_token.py").write_text(f"# req: {identifier}\n", encoding="utf-8")
+    (project / "tests" / "test_token.py").write_text(
+        f"# req: {identifier}\n", encoding="utf-8"
+    )
     (project / ".reqchk.toml").write_text(
         "\n".join(
             [
-                "# ignore = [\"src/token.sol\"]",
+                '# ignore = ["src/token.sol"]',
                 "",
                 'marker = "  req:  "',
                 'ignore = ["  src/noise.sol  "]',
@@ -97,18 +111,30 @@ def test_toml_supplies_the_marker_and_ignore_paths(project: Path) -> None:
     assert bare.tests == Path("tests")
 
 
-def test_options_replace_the_marker_and_add_ignore_paths(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_options_replace_the_marker_and_add_ignore_paths(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req vtuix6
     # @req jhshf4
     # @req 3iydc2
     # @req cc3gk2
-    (project / "SPECIFICATION.md").write_text("The widget MUST be red.\n", encoding="utf-8")
+    (project / "SPECIFICATION.md").write_text(
+        "The widget MUST be red.\n", encoding="utf-8"
+    )
     identifier = requirement_id("The widget MUST be red.")
     marker = "@" + "req"
-    (project / "src" / "kept.py").write_text(f"# {marker} {identifier}\n", encoding="utf-8")
-    (project / "src" / "file_ignored.py").write_text(f"# {marker} 222222\n", encoding="utf-8")
-    (project / "src" / "cli_ignored.py").write_text(f"# {marker} 333333\n", encoding="utf-8")
-    (project / "tests" / "test_kept.py").write_text(f"# {marker} {identifier}\n", encoding="utf-8")
+    (project / "src" / "kept.py").write_text(
+        f"# {marker} {identifier}\n", encoding="utf-8"
+    )
+    (project / "src" / "file_ignored.py").write_text(
+        f"# {marker} 222222\n", encoding="utf-8"
+    )
+    (project / "src" / "cli_ignored.py").write_text(
+        f"# {marker} 333333\n", encoding="utf-8"
+    )
+    (project / "tests" / "test_kept.py").write_text(
+        f"# {marker} {identifier}\n", encoding="utf-8"
+    )
     (project / ".reqchk.toml").write_text(
         'marker = "req:"\nignore = ["src/file_ignored.py"]\n',
         encoding="utf-8",
@@ -141,15 +167,21 @@ def test_configured_roots_apply_until_flags_replace_them(
     # @req penbgy
     # @req xzy4ga
     # @req euvr7b
-    (project / "SPECIFICATION.md").write_text("The widget MUST be red.\n", encoding="utf-8")
+    (project / "SPECIFICATION.md").write_text(
+        "The widget MUST be red.\n", encoding="utf-8"
+    )
     identifier = requirement_id("The widget MUST be red.")
     marker = "@" + "req"
-    (project / "src" / "decoy.py").write_text("# " + "@" + "req 222222\n", encoding="utf-8")
+    (project / "src" / "decoy.py").write_text(
+        "# " + "@" + "req 222222\n", encoding="utf-8"
+    )
     contracts = project / "contracts"
     checks = project / "checks"
     contracts.mkdir()
     checks.mkdir()
-    (contracts / "token.sol").write_text(f"// {marker} {identifier}\n", encoding="utf-8")
+    (contracts / "token.sol").write_text(
+        f"// {marker} {identifier}\n", encoding="utf-8"
+    )
     (checks / "token.py").write_text(f"# {marker} {identifier}\n", encoding="utf-8")
     (project / ".reqchk.toml").write_text(
         'source = " contracts "\ntests = " checks "\n',
@@ -160,10 +192,13 @@ def test_configured_roots_apply_until_flags_replace_them(
         main(["list", "--format", "json"])
     assert listed.value.code == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["requirements"][0]["source_references"][0]["path"] == "contracts/token.sol"
+    assert (
+        payload["requirements"][0]["source_references"][0]["path"]
+        == "contracts/token.sol"
+    )
     assert payload["requirements"][0]["test_references"][0]["path"] == "checks/token.py"
 
-    with pytest.raises(SystemExit) as text:
+    with pytest.raises(SystemExit):
         main(["list"])
     rendered = capsys.readouterr().out
     assert "contracts" in rendered
@@ -185,7 +220,9 @@ def test_configured_roots_apply_until_flags_replace_them(
     assert not any(path.startswith("contracts/") for path in paths)
 
 
-def test_bad_toml_exits_2_without_a_report(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_bad_toml_exits_2_without_a_report(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # @req u67pwx
     # @req btlhds
     # @req mtsznv
@@ -198,13 +235,19 @@ def test_bad_toml_exits_2_without_a_report(project: Path, capsys: pytest.Capture
     # @req hsj2hi
     # @req u4gtbd
     # @req olucsl
-    (project / "SPECIFICATION.md").write_text("The widget MUST be red.\n", encoding="utf-8")
+    (project / "SPECIFICATION.md").write_text(
+        "The widget MUST be red.\n", encoding="utf-8"
+    )
     cases = [
         ("dir", None, ".reqchk.toml is a directory."),
         ("bytes", b"\xff", ".reqchk.toml is not valid UTF-8."),
         ("text", "marker =\n", "is not valid TOML."),
         ("text", 'marker = "a"\nmarker = "b"\n', "is not valid TOML."),
-        ("text", 'please = "src"\n', "key please is not a marker, ignore, source, or tests setting."),
+        (
+            "text",
+            'please = "src"\n',
+            "key please is not a marker, ignore, source, or tests setting.",
+        ),
         ("text", "marker = 1\n", "key marker is not a string."),
         ("text", 'marker = ""\n', "The marker is empty."),
         ("text", 'marker = "   "\n', "The marker is empty."),
@@ -228,9 +271,11 @@ def test_bad_toml_exits_2_without_a_report(project: Path, capsys: pytest.Capture
         if kind == "dir":
             path.mkdir()
         elif kind == "bytes":
-            path.write_bytes(content)  # type: ignore[arg-type]
+            assert isinstance(content, bytes)
+            path.write_bytes(content)
         else:
-            path.write_text(content, encoding="utf-8")  # type: ignore[arg-type]
+            assert isinstance(content, str)
+            path.write_text(content, encoding="utf-8")
         with pytest.raises(SystemExit) as exited:
             main(["check", "--format", "json"])
         captured = capsys.readouterr()

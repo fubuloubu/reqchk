@@ -83,15 +83,31 @@ cd tests/integration/comment_forms && req check
 cd tests/integration/natspec && req check
 ```
 
-`req check` exits 0 when every selected requirement is referenced from source and from tests and every reference in that selection names a live requirement. A duplicate statement is reported and does not by itself fail the check. `req diff` exits 0 when every reported change is linked, including when the identifier set is unchanged. A reword is linked when source and tests cite the new identifier and nothing still cites the old one. An added requirement is linked when it has a source citation and a test citation. A removed requirement is linked when those citations are gone. The command exits 1 while a link is stale, missing, or left behind, and it still prints the report. A pre-commit hook can run `req diff` to block that commit. Exit 2 means the tool could not run.
+`req check` exits 0 when every selected requirement is referenced from source and from tests and every reference in that selection names a live requirement. A duplicate statement is reported and does not by itself fail the check. `req diff` exits 0 when every reported change is linked, including when the identifier set is unchanged. A reword is linked when source and tests cite the new identifier and nothing still cites the old one. An added requirement is linked when it has a source citation and a test citation. A removed requirement is linked when those citations are gone. The command exits 1 while a link is stale, missing, or left behind, and it still prints the report. Exit 2 means the tool could not run.
 
-```bash
-#!/bin/sh
-# .git/hooks/pre-commit
-req diff
+`req check` and `req diff` are separate pre-commit hooks. A project can install either hook, or both. A new project can use `req-check` alone. `req-diff` compares the specification with `HEAD`, so add it once that file is already committed and a commit should wait until the delta is linked.
+
+`req-check` blocks the commit while a requirement is missing a source or test reference, or a reference names an identifier that is not live. Point the hook repository at this repository and pin the revision you want:
+
+```yaml
+repos:
+  - repo: <this repository>
+    rev: <revision>
+    hooks:
+      - id: req-check
 ```
 
-The hook reads the working tree, including staged and unstaged edits. The report still lists every reword, addition, and removal. `ok=true` means those findings are already linked.
+`language: python` is how pre-commit installs this package and finds the `req` command. The hook runs once per commit on the whole tree, whatever language those files are written in. It passes no filenames.
+
+Add `req-diff` as a second id under the same `hooks` list when you want the drift check too. `req diff` still lists every reword, addition, and removal. `ok=true` means those findings are already linked. A git hook that calls either command directly reads the files on disk, including staged and unstaged edits. pre-commit and prek stash unstaged edits before the hook runs, so the check covers the content of the commit.
+
+This repository installs both checks with prek:
+
+```bash
+uv run prek install
+```
+
+That registers the pre-commit hook in this repository's git config. Git runs it on commit. The hook checks the staged snapshot, after prek stashes unstaged edits.
 
 Behavior for each command, including exit status, finding categories, and the JSON fields, is specified in [SPECIFICATION.md](SPECIFICATION.md).
 
@@ -144,3 +160,18 @@ Your goal is to read the cited locations against the new sentence and decide wha
 ```
 
 `req diff` then lists those locations without `stale`.
+
+## Development
+
+`uv sync` installs the package with the test, lint, and dev groups. The lint group is ruff, ty, and mdformat. The dev group adds prek and includes the other two.
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run mdformat --check *.md
+uv run ty check
+uv run pytest
+uv run prek run --all-files
+```
+
+GitHub Actions runs the ruff, mdformat, ty, `req check`, and pytest commands on push and pull request. Pull request titles are checked as conventional commits, including the ` (#<number>)` suffix added on a squash merge, with a 72-character header limit. Publishing a GitHub release builds the package and publishes it to PyPI with trusted publishing. The trusted publisher has to name this repository and the workflow file `publish.yaml`. The published version is the version in `pyproject.toml`.
