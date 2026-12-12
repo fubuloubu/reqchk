@@ -26,6 +26,7 @@ def test_help_goes_to_stdout_and_usage_without_a_command_exits_2(capsys: pytest.
     help_captured = capsys.readouterr()
     assert help_exit.value.code == 0
     assert "list" in help_captured.out
+    assert "check" in help_captured.out
     assert help_captured.err == ""
 
     with pytest.raises(SystemExit) as bare_exit:
@@ -52,8 +53,8 @@ def test_help_goes_to_stdout_and_usage_without_a_command_exits_2(capsys: pytest.
 def test_list_json_on_a_project(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
     # @req ohc47c
     # @req cxvfdi
-    # @req yls2s2
-    # @req t4jxae
+    # @req pqmzsy
+    # @req cgnzyh
     # @req tuglvc
     # @req 3hdtcr
     # @req rpbokh
@@ -217,6 +218,90 @@ def test_python_module_entry_point_prints_help() -> None:
     )
     assert completed.returncode == 0
     assert "list" in completed.stdout
+
+
+def test_check_section_keyword_and_unknown_identifier(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # @req ftrjgo
+    # @req sz7yi2
+    # @req 33dfn4
+    # @req bjub6r
+    # @req snymyl
+    # @req hzae4p
+    (project / "SPECIFICATION.md").write_text(
+        "# Commands\n\nThe tool MUST run.\n\n# Reports\n\nThe tool SHOULD explain.\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit) as shown:
+        main(["check", "--section", "Commands", "--format", "json"])
+    assert shown.value.code == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["command"] == "check"
+    assert payload["ok"] is False
+    assert [item["statement"] for item in payload["findings"]] == ["The tool MUST run.", "The tool MUST run."]
+
+    with pytest.raises(SystemExit) as rejected:
+        main(["check", "--keyword", "must"])
+    captured = capsys.readouterr()
+    assert rejected.value.code == 2
+    assert captured.out == ""
+    assert "must" in captured.err
+
+    with pytest.raises(SystemExit) as unknown:
+        main(["check", "aaaaaa", "--format", "json"])
+    unknown_captured = capsys.readouterr()
+    assert unknown.value.code == 1
+    assert "aaaaaa" in unknown_captured.err
+    report = json.loads(unknown_captured.out)
+    assert report["ok"] is False
+    assert report["findings"] == []
+
+
+def test_repository_check_section_is_complete(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    # @req ftrjgo
+    # @req zsjtmi
+    # @req sz7yi2
+    monkeypatch.chdir(ROOT)
+    with pytest.raises(SystemExit) as exited:
+        main(["check", "--section", "Requirements > req check", "--format", "json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert exited.value.code == 0
+    assert payload["ok"] is True
+    assert payload["summary"]["requirements"] > 0
+    assert payload["summary"]["missing_source"] == 0
+    assert payload["summary"]["missing_test"] == 0
+    assert payload["summary"]["collision"] == 0
+    assert payload["findings"] == []
+
+
+def test_repository_check_fails_until_drift_is_implemented(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # @req e7uhke
+    # @req hzae4p
+    # @req fq4pg4
+    # @req chskr6
+    monkeypatch.chdir(ROOT)
+    drift = [
+        sentence
+        for sentence in _unique(extract_sentences((ROOT / "SPECIFICATION.md").read_text(encoding="utf-8")))
+        if sentence.section == "Requirements > req drift"
+    ]
+    assert drift
+    with pytest.raises(SystemExit) as exited:
+        main(["check", "--format", "json"])
+    assert exited.value.code == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    gaps = {
+        (item["id"], item["category"])
+        for item in payload["findings"]
+        if item["category"] in {"missing-source", "missing-test"}
+    }
+    for sentence in drift:
+        identifier = requirement_id(sentence.normalized)
+        assert (identifier, "missing-source") in gaps
+        assert (identifier, "missing-test") in gaps
 
 
 def _unique(sentences):

@@ -7,6 +7,7 @@ from cyclopts import App, Parameter
 from rich.console import Console
 
 from reqchk.catalog import execute_catalog
+from reqchk.check import execute_check
 
 # @req zr7smh
 # @req skqhly
@@ -33,9 +34,30 @@ def catalog(
     identifier: str | None = None,
     *,
     spec: Annotated[Path, Parameter(help="Specification file.")] = Path("SPECIFICATION.md"),
-    src: Annotated[Path, Parameter(help="Source root.")] = Path("src"),
-    tests: Annotated[Path, Parameter(name="tests", help="Test root.")] = Path("tests"),
+    src: Annotated[
+        Path | None,
+        Parameter(
+            help="Source root. Replaces the source root in .reqchk.toml. The built-in default is src.",
+            show_default=False,
+        ),
+    ] = None,
+    tests: Annotated[
+        Path | None,
+        Parameter(
+            name="tests",
+            help="Test root. Replaces the test root in .reqchk.toml. The built-in default is tests.",
+            show_default=False,
+        ),
+    ] = None,
     format: Annotated[Literal["text", "json"], Parameter(name="format")] = "text",
+    ignore: Annotated[
+        tuple[Path, ...],
+        Parameter(help="File or directory to leave out of the reference search."),
+    ] = (),
+    marker: Annotated[
+        str | None,
+        Parameter(help="Reference marker. Replaces the marker in .reqchk.toml."),
+    ] = None,
     sort: Literal["document", "id", "status"] = "document",
     gaps: Annotated[bool, Parameter(help="Omit requirements whose status is complete.")] = False,
     section: Annotated[str | None, Parameter(help="Only requirements in this section.")] = None,
@@ -49,9 +71,9 @@ def catalog(
     # @req xrsens
     # @req cxvfdi
     # @req gquynu
-    # @req yls2s2
+    # @req pqmzsy
     # @req qduh22
-    # @req t4jxae
+    # @req cgnzyh
     # @req v3ybpq
     # @req tuglvc
     # @req 3hdtcr
@@ -63,6 +85,8 @@ def catalog(
     # @req dfnzba
     # @req acko4t
     # @req 5yx5xw
+    # @req 3iydc2
+    # @req cc3gk2
     return execute_catalog(
         spec=spec,
         src=src,
@@ -75,6 +99,65 @@ def catalog(
         keyword=keyword,
         location=location,
         skipped=skipped,
+        marker=marker,
+        ignore=ignore,
+    )
+
+
+@app.command
+def check(
+    identifier: str | None = None,
+    *,
+    spec: Annotated[Path, Parameter(help="Specification file.")] = Path("SPECIFICATION.md"),
+    src: Annotated[
+        Path | None,
+        Parameter(
+            help="Source root. Replaces the source root in .reqchk.toml. The built-in default is src.",
+            show_default=False,
+        ),
+    ] = None,
+    tests: Annotated[
+        Path | None,
+        Parameter(
+            name="tests",
+            help="Test root. Replaces the test root in .reqchk.toml. The built-in default is tests.",
+            show_default=False,
+        ),
+    ] = None,
+    format: Annotated[Literal["text", "json"], Parameter(name="format")] = "text",
+    ignore: Annotated[
+        tuple[Path, ...],
+        Parameter(help="File or directory to leave out of the reference search."),
+    ] = (),
+    marker: Annotated[
+        str | None,
+        Parameter(help="Reference marker. Replaces the marker in .reqchk.toml."),
+    ] = None,
+    section: Annotated[str | None, Parameter(help="Only requirements in this section.")] = None,
+    keyword: Annotated[str | None, Parameter(help="Only requirements that use this keyword.")] = None,
+) -> int:
+    """Compare the working copy of the specification with source and tests."""
+    # @req ftrjgo
+    # @req sz7yi2
+    # @req 33dfn4
+    # @req imcp3t
+    # @req snymyl
+    # @req zpewr7
+    # @req bjub6r
+    # @req pqmzsy
+    # @req cgnzyh
+    # @req 3iydc2
+    # @req cc3gk2
+    return execute_check(
+        spec=spec,
+        src=src,
+        tests=tests,
+        output_format=format,
+        identifier=identifier,
+        section=section,
+        keyword=keyword,
+        marker=marker,
+        ignore=ignore,
     )
 
 

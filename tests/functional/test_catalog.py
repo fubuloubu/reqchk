@@ -348,7 +348,7 @@ def test_execute_catalog_reads_the_working_copy_and_leaves_files_unchanged(proje
     spec = project / "SPECIFICATION.md"
     spec.write_text("# Tools\n\nThe widget MUST be red.\n", encoding="utf-8")
     identifier = requirement_id("The widget MUST be red.")
-    (project / "src" / "widget.py").write_text(f"# @req {identifier}\n", encoding="utf-8")
+    (project / "src" / "widget.py").write_text("# " + "@" + f"req {identifier}\n", encoding="utf-8")
     before = spec.read_bytes()
     output = project / "out.json"
     code = execute_catalog(

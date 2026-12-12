@@ -24,7 +24,7 @@ A normal edit loop is:
 
 ## Design choices
 
-References are text markers of the form `@req` plus the identifier, usually in a comment. The search looks at file text under `src/` and `tests/`. Language parsing and rewriting tags are outside the tool.
+References are text markers, usually in a comment. The marker defaults to `@req` plus the identifier. A project that cannot use that spelling, such as a Solidity or Vyper project whose NatSpec comments already own `@` tags, sets another marker in `.reqchk.toml`. That file can also name the source and test folders, for example `contracts/` and `test/`, and list paths to leave out of the search, which is how fixture projects and generated trees stay out of the catalog. When the file does not name those folders, the search looks at file text under `src/` and `tests/`. `--src` and `--tests` replace the folders for one run. The search does not parse the language, so the marker is found inside line comments, block comments, and docstrings of whatever shape the file uses. Language parsing and rewriting tags are outside the tool.
 
 The identifier comes from the normalized sentence, so moving a requirement under another heading keeps the same identifier. Whitespace, typographic quotes, and markup that does not change the words fold away before the identifier is derived. A change to a word, to letter case, or to remaining punctuation produces a new identifier. The specification fixes the identifier shape and requires a cryptographic hash. The hash function, the Markdown parser, and the internal layout of the program are implementation choices.
 
@@ -48,7 +48,14 @@ uv sync
 
 ## Usage
 
-The command is `req`. Paths default to `SPECIFICATION.md`, `src/`, and `tests/`, resolved from the current directory. `--format json` selects the machine-readable report. Text is the default.
+The command is `req`. Paths default to `SPECIFICATION.md`, `src/`, and `tests/`, resolved from the current directory. A `.reqchk.toml` file in that directory can set the marker, the source folder, the test folder, and paths to ignore. `--format json` selects the machine-readable report. Text is the default.
+
+```toml
+marker = "req:"
+source = "contracts"
+tests = "test"
+ignore = ["tests/fixtures"]
+```
 
 ```bash
 req list
@@ -59,10 +66,22 @@ req list --sort status
 req list --location
 req list --skipped
 req check
+req check --section "Requirements > req check"
+req check --keyword MUST
+req check --ignore tests/fixtures
+req check --marker req:
+req check --src contracts --tests test
 req drift
 ```
 
-`req check` exits 0 when every live requirement is referenced from source and from tests and every reference names a live requirement. `req drift` exits 0 when every added or removed requirement is already reflected in the working tree. Both commands still print the report when they exit 1. Exit 2 means the tool could not run.
+Two sample projects show the marker in other file shapes. Run each from its own directory:
+
+```bash
+cd tests/integration/comment_forms && req check
+cd tests/integration/natspec && req check
+```
+
+`req check` exits 0 when every selected requirement is referenced from source and from tests and every reference in that selection names a live requirement. A duplicate statement is reported and does not by itself fail the check. `req drift` exits 0 when every added or removed requirement is already reflected in the working tree. Both commands still print the report when they exit 1. Exit 2 means the tool could not run.
 
 Behavior for each command, including exit status, finding categories, and the JSON fields, is specified in [SPECIFICATION.md](SPECIFICATION.md).
 

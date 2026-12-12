@@ -1,0 +1,5 @@
+# Sample projects stand in for other languages. They are not part of this catalog.
+ignore = [
+  "tests/integration/comment_forms",
+  "tests/integration/natspec",
+]

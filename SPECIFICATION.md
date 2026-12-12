@@ -54,11 +54,15 @@ The default for `--spec` MUST be `SPECIFICATION.md`.
 
 Every command MUST accept `--src PATH`.
 
-The default for `--src` MUST be `src`.
+The source root MUST be `src` when neither `.reqchk.toml` nor `--src` sets it.
 
 Every command MUST accept `--tests PATH`.
 
-The default for `--tests` MUST be `tests`.
+The test root MUST be `tests` when neither `.reqchk.toml` nor `--tests` sets it.
+
+Every command MUST accept `--ignore PATH`, and that option MAY be given more than once.
+
+Every command MUST accept `--marker TEXT`.
 
 Every command MUST accept `--format FORMAT`.
 
@@ -144,7 +148,9 @@ The tool MUST treat two different normalized statements that produce the same id
 
 ## How a reference is recognized
 
-A reference MUST consist of the marker `@req`, followed by whitespace, followed by an identifier.
+A reference MUST consist of the configured marker, followed by whitespace, followed by an identifier.
+
+The default marker MUST be `@req`.
 
 The tool MUST match the marker and the identifier with case sensitivity.
 
@@ -152,7 +158,7 @@ A note MAY follow the identifier on the same line.
 
 The tool MUST NOT treat that note as part of the identifier.
 
-The tool MUST recognize `@req` at the start of a line and after a character that is not a letter, digit, or underscore.
+The tool MUST recognize the configured marker at the start of a line and after a character that is not a letter, digit, or underscore.
 
 The tool MUST treat several markers on one line as several references.
 
@@ -161,6 +167,58 @@ The tool MUST classify a marker as a malformed reference when its token is missi
 The tool MUST search the text of files for references.
 
 The tool MUST NOT interpret the syntax of the programming language in those files.
+
+The tool MUST read `.reqchk.toml` from the current working directory when that file exists.
+
+A missing `.reqchk.toml` MUST leave the marker, the ignore paths, the source root, and the test root unchanged.
+
+The tool MUST exit 2 when `.reqchk.toml` exists and is a directory.
+
+The tool MUST exit 2 when `.reqchk.toml` exists and is not valid UTF-8.
+
+The tool MUST exit 2 when `.reqchk.toml` is not valid TOML.
+
+The tool MUST exit 2 when `.reqchk.toml` contains a key other than `marker`, `ignore`, `source`, or `tests`.
+
+An omitted `marker`, `ignore`, `source`, or `tests` key MUST leave that setting unchanged.
+
+A `marker` key MUST set the marker to its string value without surrounding whitespace.
+
+The tool MUST exit 2 when `marker` is not a string.
+
+The tool MUST exit 2 when the marker is empty.
+
+An `ignore` key MUST set the ignore paths to its array of strings, without surrounding whitespace on each path.
+
+The tool MUST exit 2 when `ignore` is not an array of strings.
+
+The tool MUST exit 2 when an ignore path is empty.
+
+The `--marker` option MUST replace the marker from `.reqchk.toml`.
+
+Each `--ignore` option MUST add an ignore path to the ignore paths from `.reqchk.toml`.
+
+A `source` key MUST set the source root to its string value without surrounding whitespace.
+
+The tool MUST exit 2 when `source` is not a string.
+
+The tool MUST exit 2 when a source root is empty.
+
+The `--src` option MUST replace the source root from `.reqchk.toml`.
+
+A `tests` key MUST set the test root to its string value without surrounding whitespace.
+
+The tool MUST exit 2 when `tests` is not a string.
+
+The tool MUST exit 2 when a test root is empty.
+
+The `--tests` option MUST replace the test root from `.reqchk.toml`.
+
+The tool MUST NOT search a file whose path is an ignore path or that sits inside an ignored directory.
+
+An ignored file MUST contribute no references.
+
+An ignored file MUST NOT be recorded as a skipped file.
 
 The tool MUST search regular files under the source root and regular files under the test root, recursively.
 
@@ -286,6 +344,12 @@ The status MUST be `missing-both` when the identifier has no source reference an
 
 Each check finding MUST include its category, the identifier when one exists, the statement text when a statement exists, every relevant location, and one action.
 
+The text display MUST begin each check finding with the path and line of its first location, a colon, its category, and its identifier when one exists, and MUST order those findings by that path and line.
+
+The text display MUST indent the statement, every location except the first, and the action of a check finding beneath its first line.
+
+Omitting color and text style MUST leave the characters of a check report unchanged.
+
 Each location MUST include a role, a path, and a line.
 
 The role MUST be `spec`, `source`, or `test`.
@@ -306,9 +370,27 @@ The `check` summary MUST include `requirements`, `with_source`, `with_tests`, `m
 
 `req check` MUST exit 1 when any blocking finding exists.
 
-`req check` MUST exit 0 when no blocking finding exists.
+`req check` MUST exit 0 when no blocking finding exists, unless the identifier is set and is not a live requirement.
 
 When `req check` exits 1, it MUST still write the report to standard output.
+
+`--section TEXT` MUST keep a check finding only when that finding belongs to a live requirement whose recorded section equals TEXT, starts with TEXT followed by ` > `, or contains TEXT as one heading.
+
+`--keyword TEXT` MUST keep a check finding only when that finding belongs to a live requirement and TEXT is one of that requirement's recorded keywords.
+
+A positional identifier MUST make `req check` report findings only for that identifier.
+
+`req check` with an identifier that is not live MUST exit 1, name that identifier, and still write the report.
+
+When more than one of the identifier, `--section`, and `--keyword` is set, `req check` MUST report a finding only when it passes all of them.
+
+`requirements` in the check summary MUST count the live requirements selected for the report.
+
+`with_source` in the check summary MUST count how many of those selected requirements have a source reference.
+
+`with_tests` in the check summary MUST count how many of those selected requirements have a test reference.
+
+Each of `missing_source`, `missing_test`, `unknown_reference`, `malformed_reference`, `collision`, and `duplicate_statement` in the check summary MUST equal the number of findings of that category.
 
 ## req drift
 

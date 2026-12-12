@@ -12,7 +12,7 @@ from rich.text import Text
 
 from reqchk.extract import Sentence, extract_sentences
 from reqchk.identify import KEYWORDS, keyword_spans, requirement_id
-from reqchk.refs import Reference, Scan, scan_roots
+from reqchk.refs import Reference, Scan, load_settings, scan_roots
 
 COLLISION_ACTION = "Reword one of these statements so each requirement has its own identifier."
 _STATUS_ORDER = {
@@ -80,8 +80,8 @@ class _Draft:
 def execute_catalog(
     *,
     spec: Path,
-    src: Path,
-    tests: Path,
+    src: Path | None = None,
+    tests: Path | None = None,
     output_format: str,
     sort: str,
     gaps: bool,
@@ -90,6 +90,8 @@ def execute_catalog(
     keyword: str | None = None,
     location: bool = False,
     skipped: bool = False,
+    marker: str | None = None,
+    ignore: tuple[Path, ...] = (),
     console: Console | None = None,
     error_console: Console | None = None,
     stdout: TextIO | None = None,
@@ -115,7 +117,23 @@ def execute_catalog(
     if loaded is None:
         return 2
     text, spec_path = loaded
-    scan = scan_roots(src, tests, spec)
+    settings, failure = load_settings(
+        Path.cwd(),
+        marker=marker,
+        ignore=ignore,
+        source=src,
+        tests=tests,
+    )
+    if failure or settings is None:
+        error.print(failure, highlight=False)
+        return 2
+    scan = scan_roots(
+        settings.source,
+        settings.tests,
+        spec,
+        marker=settings.marker,
+        ignore=settings.ignore,
+    )
     if scan.errors:
         for message in scan.errors:
             error.print(message, highlight=False)
@@ -143,8 +161,8 @@ def execute_catalog(
             output,
             show_location=location,
             show_skipped=skipped,
-            source_root=src,
-            test_root=tests,
+            source_root=settings.source,
+            test_root=settings.tests,
         )
     return code
 
