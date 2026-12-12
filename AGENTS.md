@@ -1,6 +1,6 @@
 # Agents
 
-Implement and test the spirit of each requirement in [SPECIFICATION.md](SPECIFICATION.md). Cite it from the implementing code and from a test that fails when that behavior is removed. Do not update the specification without human approval, and ask only when a requirement cannot be implemented or conflicts with another requirement. Keep working until `uv run prek run --all-files` passes.
+Implement the behavior named by each requirement sentence in [SPECIFICATION.md](SPECIFICATION.md). Add a test that fails if that behavior is removed, and cite that requirement's identifier from the implementing code and from the test. Leave the specification unchanged. If a sentence cannot be implemented, or it conflicts with another sentence, stop, quote the sentences, and wait for approval before changing any wording. `req check` passes when those citations are present and name live requirements. Keep working until `uv run prek run --all-files` passes.
 
 Put implementation choices in the prompt or the README. The specification stays the normative sentences. `req check` lists the citation gaps: a requirement with no source reference, a requirement with no test reference, or a reference that names an identifier the specification does not contain. A passing check means those citations are present and live. The test is what locks the behavior the sentence names.
 
