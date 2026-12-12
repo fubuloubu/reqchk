@@ -1,5 +1,7 @@
 # Sample projects stand in for other languages. They are not part of this catalog.
+# Package metadata is generated under src and repeats the README examples.
 ignore = [
   "tests/integration/comment_forms",
   "tests/integration/natspec",
+  "src/reqchk.egg-info",
 ]
