@@ -173,6 +173,20 @@ Your goal is to read the cited locations against the new sentence and decide wha
 
 `req diff` then lists those locations without `stale`.
 
+## Agents
+
+A project can hand the specification to an agent and keep the normative sentences under human control. This is a suggestion. The commands and the report fields are specified in [SPECIFICATION.md](SPECIFICATION.md). One such prompt is:
+
+```text
+Implement and test the spirit of each requirement in the specification. Cite it from the implementing code and from a test that fails when that behavior is removed. Do not update the specification without human approval, and ask only when a requirement cannot be implemented or conflicts with another requirement. Keep working until prek passes.
+```
+
+Put implementation context outside the specification, in the prompt or the project's other docs. `req check` lists the citation gaps: a requirement with no source reference, a requirement with no test reference, or a reference that names an identifier the specification does not contain. While the specification on disk matches `HEAD`, `req diff` reports no findings, so a finding during the build means the specification moved. Show that report and wait for approval before retagging. After an approved wording change, the edit loop above is how the new identifier gets linked and the old citations go away.
+
+Generated files, vendored trees, and fixtures can repeat example markers. Add those paths under `ignore` in `.reqchk.toml`. This repository follows the suggestion in [AGENTS.md](AGENTS.md), including the ignore for its own generated metadata.
+
+prek, or another pre-commit runner, can run `req check` and `req diff` on every commit together with the rest of the project's hooks. That is a fully automated gate around the agent loop: the commit waits until the citation gaps are closed and any specification drift is linked. A new project can install the `req-check` hook alone. Add `req-diff` once the specification is already committed.
+
 ## Development
 
 `uv sync` installs the package with the test, lint, and dev groups. The lint group is ruff, ty, and mdformat. The dev group adds prek and includes the other two.
