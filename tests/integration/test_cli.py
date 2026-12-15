@@ -343,6 +343,54 @@ def test_repository_check_is_complete(
     assert payload["findings"] == []
 
 
+def test_ignored_statement_stays_out_of_skipped_output(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # @req az7p5t
+    # @req ro6kkt
+    # @req ubyspn
+    boilerplate = (
+        "The key words MUST, SHOULD, and MAY in this document "
+        "are to be interpreted as described in RFC 2119."
+    )
+    (project / "SPECIFICATION.md").write_text(
+        "<!-- reqchk: ignore -->\n\n" + f"{boilerplate}\n\nThe widget MUST be red.\n",
+        encoding="utf-8",
+    )
+    (project / "src" / "bad.py").write_bytes(b"\xff")
+
+    with pytest.raises(SystemExit) as listed:
+        main(["list", "--skipped"])
+    listed_out = capsys.readouterr().out
+    assert listed.value.code == 0
+    assert "src/bad.py" in listed_out
+    assert "RFC 2119" not in listed_out
+    assert "reqchk" not in listed_out
+    assert "The widget MUST be red." in listed_out
+
+    with pytest.raises(SystemExit) as json_list:
+        main(["list", "--format", "json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert json_list.value.code == 0
+    assert payload["skipped_file_paths"] == ["src/bad.py"]
+    assert [item["statement"] for item in payload["requirements"]] == [
+        "The widget MUST be red."
+    ]
+    assert "ignored_statements" not in payload
+    assert boilerplate not in json.dumps(payload)
+
+    with pytest.raises(SystemExit) as checked:
+        main(["check", "--format", "json"])
+    check_payload = json.loads(capsys.readouterr().out)
+    assert checked.value.code == 1
+    assert check_payload["summary"]["requirements"] == 1
+    assert check_payload["skipped_file_paths"] == ["src/bad.py"]
+    assert all(
+        "RFC 2119" not in (item["statement"] or "")
+        for item in check_payload["findings"]
+    )
+
+
 def _unique(sentences):
     seen = set()
     ordered = []

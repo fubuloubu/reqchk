@@ -708,6 +708,42 @@ def test_build_diff_orders_locations_by_path_and_line() -> None:
     ]
 
 
+def test_ignoring_a_statement_reports_it_removed(
+    project: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # @req ro6kkt
+    # @req ubyspn
+    boilerplate = (
+        "The key words MUST, SHOULD, and MAY in this document "
+        "are to be interpreted as described in RFC 2119."
+    )
+    kept = "The widget MUST be red."
+    _git_init(project)
+    _write(project / "SPECIFICATION.md", f"{boilerplate}\n\n{kept}\n")
+    _commit(project)
+    _write(
+        project / "SPECIFICATION.md",
+        f"<!-- reqchk: ignore -->\n\n{boilerplate}\n\n{kept}\n",
+    )
+    with pytest.raises(SystemExit) as exited:
+        main(["diff", "--format", "json"])
+    assert exited.value.code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["summary"]["changed"] == 0
+    assert payload["summary"]["added"] == 0
+    assert payload["summary"]["removed"] == 1
+    assert payload["findings"] == [
+        {
+            "category": "removed",
+            "id": requirement_id(boilerplate),
+            "source_references": [],
+            "test_references": [],
+        }
+    ]
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")

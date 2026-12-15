@@ -88,6 +88,14 @@ req check --src contracts --tests test
 req diff
 ```
 
+A line on its own that reads `<!-- reqchk: ignore -->` skips the next paragraph, list item, or block quotation. Blank lines may sit between the comment and that block. The line may have up to three leading spaces and trailing whitespace. The comment is HTML, so a rendered page leaves it out. The skipped block stays out of the catalog. `req list --skipped` still lists only files that are not valid UTF-8. Any other HTML comment stays raw HTML. When a blank line separates that comment from a paragraph, the paragraph is still read. A specification uses the marker to keep the usual RFC 2119 boilerplate out of the catalog:
+
+```markdown
+<!-- reqchk: ignore -->
+
+The key words "MUST", "SHOULD", and "MAY" in this document are to be interpreted as described in RFC 2119.
+```
+
 Two sample projects show the marker in other file shapes. Run each from its own directory:
 
 ```bash

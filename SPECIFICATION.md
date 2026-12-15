@@ -84,6 +84,28 @@ The tool MUST collect prose in document order from paragraphs, list items, and b
 
 The tool MUST ignore headings, fenced code blocks, indented code blocks, tables, raw HTML, image alternative text, and footnote definitions.
 
+The tool MUST recognize an ignore marker before it ignores that line as raw HTML.
+
+An ignore marker MUST be a line that is `<!-- reqchk: ignore -->` after removing at most three leading spaces and the trailing whitespace.
+
+The tool MUST NOT collect an ignore marker as prose.
+
+The tool MUST skip the next paragraph, list item, or block quotation after an ignore marker when every line between the marker and that block is blank.
+
+The tool MUST NOT produce a requirement from a paragraph, list item, or block quotation that an ignore marker skips.
+
+The tool MUST NOT record a specification location for a paragraph, list item, or block quotation that an ignore marker skips.
+
+The tool MUST NOT skip a paragraph, list item, or block quotation when a non-blank line that is not an ignore marker lies between the ignore marker and that block.
+
+The tool MUST skip only the first paragraph, list item, or block quotation that follows an ignore marker.
+
+The tool MUST ignore the non-blank lines that follow a raw HTML line until the next blank line, when that line is not an ignore marker.
+
+An HTML comment that is not an ignore marker MUST NOT skip a paragraph, list item, or block quotation that a blank line separates from the comment.
+
+The tool MUST NOT include a paragraph, list item, or block quotation that an ignore marker skips in `skipped_file_paths` or in the text shown for `--skipped`.
+
 The tool MUST keep the visible wording of a link as prose.
 
 The tool MUST drop the link destination.
