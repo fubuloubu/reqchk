@@ -28,6 +28,8 @@ References are text markers, usually in a comment. The marker defaults to `@req`
 
 The identifier comes from the normalized sentence, so moving a requirement under another heading keeps the same identifier. Whitespace, typographic quotes, and markup that does not change the words fold away before the identifier is derived. A change to a word, to letter case, or to remaining punctuation produces a new identifier. The specification fixes the identifier shape and requires a cryptographic hash. The hash function, the Markdown parser, and the internal layout of the program are implementation choices.
 
+A specification may set a prefix in YAML front matter. Reports and references then use that prefix, a hyphen, and the derived identifier, so `@req RQ-afhrbf` shows which document the requirement belongs to. The hash itself does not change. The prefix is case sensitive, starts with a letter, and otherwise contains only letters and digits. Any other front-matter key, a repeated key, a non-string, or an empty or illegal prefix makes the command exit 2. A token that drops the prefix, or uses a different one, is a malformed reference and does not count as a citation. Without a prefix, identifiers and references stay as they are.
+
 `req diff` compares the specification blob at `HEAD` with the file on disk, including edits that are staged and edits that are not. It lists requirements whose wording changed, then the identifiers that disappeared and the identifiers that appeared, and the source and test locations that reference them. A reword becomes one `changed` finding: the old identifier, an arrow, the new identifier, the new sentence, and every location that cites either identifier. A location that still cites the old identifier is marked stale, and a location that already cites the new identifier is left unmarked. Sentences that sit in the same replaced stretch of the diff can match on a smaller edit, because that stretch is already evidence that one replaced the other. A sentence that moved elsewhere in the file has to be a tiny edit before it is paired. Anything less stays a `removed` identifier and an `added` identifier. The report does not print similarity scores.
 
 The comparison baseline is `HEAD` only. `req diff` does not compare other revisions, branches, or ranges, and it does not follow a renamed specification path. It does not rewrite identifiers, edit the specification to match the code, or decide whether the referenced code satisfies the sentence. It does not assign owners, priorities, or workflow states. Source and test references are read from the working tree. A git failure other than a missing path, such as a baseline that is not a file or is not valid UTF-8, stops the command before it writes a report.
@@ -70,6 +72,14 @@ source = "contracts"
 tests = "test"
 ignore = ["tests/fixtures"]
 ```
+
+```markdown
+---
+prefix: RQ
+---
+```
+
+With that prefix, a reference is `@req RQ-afhrbf`. Quote a prefix that YAML would read as a boolean, such as `prefix: "NO"`.
 
 ```bash
 req list

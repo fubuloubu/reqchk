@@ -11,7 +11,8 @@ from rich.table import Table
 from rich.text import Text
 
 from reqchk.extract import Sentence, extract_sentences
-from reqchk.identify import KEYWORDS, keyword_spans, requirement_id
+from reqchk.frontmatter import FrontMatter, load_front_matter
+from reqchk.identify import KEYWORDS, keyword_spans, qualify, requirement_id
 from reqchk.refs import Reference, Scan, load_settings, scan_roots
 
 COLLISION_ACTION = (
@@ -118,6 +119,9 @@ def execute_catalog(
     if loaded is None:
         return 2
     text, spec_path = loaded
+    front = _accept_front_matter(text, spec_path, error)
+    if front is None:
+        return 2
     settings, failure = load_settings(
         Path.cwd(),
         marker=marker,
@@ -134,13 +138,14 @@ def execute_catalog(
         spec,
         marker=settings.marker,
         ignore=settings.ignore,
+        prefix=front.prefix,
     )
     if scan.errors:
         for message in scan.errors:
             error.print(message, highlight=False)
         return 2
     code, report, message = build_catalog(
-        extract_sentences(text),
+        extract_sentences(front.prose),
         spec_path,
         scan,
         identifier=identifier,
@@ -148,6 +153,7 @@ def execute_catalog(
         gaps=gaps,
         section=section,
         keyword=keyword,
+        prefix=front.prefix,
     )
     if message:
         error.print(message, highlight=False)
@@ -178,6 +184,7 @@ def build_catalog(
     gaps: bool = False,
     section: str | None = None,
     keyword: str | None = None,
+    prefix: str | None = None,
 ) -> tuple[int, CatalogReport | None, str | None]:
     """Build the list report. Return `(code, report, error message)`."""
     # @req rpbokh
@@ -197,7 +204,7 @@ def build_catalog(
     # @req buyzhp
     if keyword is not None and keyword not in KEYWORDS:
         return 2, None, f"{keyword} is not a normative keyword."
-    drafts = _drafts(sentences, spec_path, scan.references)
+    drafts = _drafts(sentences, spec_path, scan.references, prefix)
     selected = [draft.requirement for draft in drafts]
     if identifier is not None:
         selected = [item for item in selected if item.id == identifier]
@@ -281,6 +288,7 @@ def render_text(
     widths = _column_widths(
         output.size.width,
         show_location=show_location,
+        id_lines=[item.id for item in report.requirements],
         section_lines=_section_lines(report),
         location_lines=_location_lines(report) if show_location else [],
         source_lines=_reference_lines(report, "source", source_header),
@@ -339,13 +347,38 @@ def _display_path(path: Path) -> str:
         return path.as_posix()
 
 
+def _accept_front_matter(text: str, display: str, error: Console) -> FrontMatter | None:
+    """Return front matter, or print the reason and stop the command."""
+    # @req mlkbir
+    # @req 25sbcn
+    # @req j2t4lm
+    # @req vhaeil
+    # @req jkhaml
+    # @req cheyhh
+    # @req zohum4
+    # @req lszufl
+    # @req rhmxro
+    front = load_front_matter(text, display)
+    if front.error is not None:
+        error.print(front.error, highlight=False)
+        return None
+    return front
+
+
 def _drafts(
-    sentences: list[Sentence], spec_path: str, references: list[Reference]
+    sentences: list[Sentence],
+    spec_path: str,
+    references: list[Reference],
+    prefix: str | None = None,
 ) -> list[_Draft]:
     # @req bb7gf3
     # @req 7s532z
     # @req icdkon
     # @req o4rfts
+    # @req 7lasec
+    # @req u24rbv
+    # @req aoqdqw
+    # @req gpbb2s
     grouped: dict[str, list[tuple[int, Sentence]]] = {}
     for index, sentence in enumerate(sentences):
         grouped.setdefault(sentence.normalized, []).append((index, sentence))
@@ -355,7 +388,7 @@ def _drafts(
     drafts: list[_Draft] = []
     for items in grouped.values():
         document_index, first = items[0]
-        identifier = requirement_id(first.normalized)
+        identifier = qualify(requirement_id(first.normalized), prefix)
         matched = by_id.get(identifier, [])
         source = tuple(
             Location(item.role, item.path, item.line)
@@ -469,6 +502,7 @@ def _column_widths(
     console_width: int,
     *,
     show_location: bool,
+    id_lines: list[str],
     section_lines: list[str],
     location_lines: list[str],
     source_lines: list[str],
@@ -481,7 +515,7 @@ def _column_widths(
     # @req pswnhh
     columns = 5 + int(show_location)
     budget = max(console_width - 2 * columns - (columns + 1), columns * 3)
-    id_width = 6
+    id_width = max(6, _widest(["ID", *id_lines]))
     section_width = min(_widest(["Section", *section_lines]), 28)
     location_width = (
         min(_widest(["Location", *location_lines]), 28) if show_location else 0

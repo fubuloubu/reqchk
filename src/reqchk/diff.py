@@ -13,9 +13,15 @@ from typing import Any, TextIO
 from rich.console import Console
 from rich.text import Text
 
-from reqchk.catalog import Location, _read_specification
+from reqchk.catalog import (
+    Location,
+    _accept_front_matter,
+    _display_path,
+    _read_specification,
+)
 from reqchk.extract import extract_sentences
-from reqchk.identify import keyword_spans, requirement_id
+from reqchk.frontmatter import load_front_matter
+from reqchk.identify import keyword_spans, qualify, requirement_id
 from reqchk.refs import Reference, Scan, load_settings, scan_roots
 
 # A nearby replacement can be a smaller edit. Anywhere else the edit must be tiny.
@@ -105,12 +111,25 @@ def execute_diff(
         loaded = _read_specification(spec, error)
         if loaded is None:
             return 2
-        working = loaded[0]
+        working, label = loaded
     elif baseline is None:
         error.print(f"{spec} does not exist.", highlight=False, soft_wrap=True)
         return 2
     else:
         working = ""
+        label = _display_path(spec)
+    working_front = _accept_front_matter(working, label, error)
+    if working_front is None:
+        return 2
+    # @req shw3rs
+    scan_prefix = working_front.prefix
+    if baseline is not None:
+        baseline_front = _accept_front_matter(baseline, label, error)
+        if baseline_front is None:
+            return 2
+        if not spec.exists():
+            # @req ytt5v5
+            scan_prefix = baseline_front.prefix
     settings, settings_error = load_settings(
         Path.cwd(),
         marker=marker,
@@ -127,6 +146,7 @@ def execute_diff(
         spec,
         marker=settings.marker,
         ignore=settings.ignore,
+        prefix=scan_prefix,
     )
     if scan.errors:
         for message in scan.errors:
@@ -321,10 +341,19 @@ def _read_baseline(spec: Path, cwd: Path) -> tuple[str | None, str | None]:
 
 
 def _requirements(text: str) -> list[_Requirement]:
+    # @req rpbbsq
+    # @req pfmxf3
+    # @req 7lasec
+    # @req u24rbv
+    # @req aoqdqw
+    # @req gpbb2s
+    front = load_front_matter(text, "SPECIFICATION.md")
+    if front.error is not None:
+        raise ValueError(front.error)
     ordered: list[_Requirement] = []
     seen: set[str] = set()
-    for sentence in extract_sentences(text):
-        identifier = requirement_id(sentence.normalized)
+    for sentence in extract_sentences(front.prose):
+        identifier = qualify(requirement_id(sentence.normalized), front.prefix)
         if identifier in seen:
             continue
         seen.add(identifier)
