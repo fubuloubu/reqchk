@@ -11,6 +11,7 @@ _LIST = re.compile(r"^( {0,3})([-*+]|\d+[.)])[ \t]+(.*)$")
 _QUOTE = re.compile(r"^( {0,3})>(.*)$")
 _FOOTNOTE = re.compile(r"^ {0,3}\[\^[^\]]+\]:")
 _HTML = re.compile(r"^ {0,3}</?[A-Za-z!]")
+_IGNORE_MARKER = "<!-- reqchk: ignore -->"
 _TABLE = re.compile(r"^ {0,3}\|")
 _SETEXT = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")
 _IMAGE = re.compile(r"!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])")
@@ -122,53 +123,89 @@ def _split_sentences(text: str) -> list[tuple[str, int]]:
 def _prose_blocks(lines: list[str]) -> list[_Block]:
     # @req t3m37k
     # @req bnstl4
+    # @req jfjjf5
+    # @req pcbkoq
+    # @req 52lrwc
+    # @req ubyspn
+    # @req ro6kkt
+    # @req pcgzq5
+    # @req bshm3z
+    # @req phhwjb
+    # @req cumqjl
+    # @req btp2zt
+    # @req az7p5t
     blocks: list[_Block] = []
     stack: list[tuple[int, str]] = []
     index = 0
     count = len(lines)
+    skip_next = False
     while index < count:
         line = lines[index]
-        if not line.strip() or _is_thematic(line):
+        if not line.strip():
+            index += 1
+            continue
+        if _is_ignore_marker(line):
+            skip_next = True
+            index += 1
+            continue
+        if _is_thematic(line):
+            skip_next = False
             index += 1
             continue
         if _is_fence(line):
+            skip_next = False
             index = _skip_fence(lines, index)
             continue
         if _FOOTNOTE.match(line):
+            skip_next = False
             index = _skip_footnote(lines, index)
             continue
         if _HTML.match(line):
+            skip_next = False
             index += 1
             while index < count and lines[index].strip():
                 index += 1
             continue
         if _TABLE.match(line):
+            skip_next = False
             while index < count and _TABLE.match(lines[index]):
                 index += 1
             continue
         heading = _ATX.match(line)
         if heading:
+            skip_next = False
             _push_heading(stack, len(heading.group(2)), heading.group(3) or "")
             index += 1
             continue
         if line.startswith("    ") or line.startswith("\t"):
+            skip_next = False
             index = _skip_indented_code(lines, index)
             continue
         if _QUOTE.match(line):
             quote, start, index = _collect_quote(lines, index)
+            if skip_next:
+                skip_next = False
+                continue
             if quote.strip():
                 blocks.append(_Block(quote, start + 1, _section(stack)))
             continue
         if _LIST.match(line):
             item, start, index = _collect_list_item(lines, index)
+            if skip_next:
+                skip_next = False
+                continue
             blocks.append(_Block(item, start + 1, _section(stack)))
             continue
         if index + 1 < count and _is_setext(lines[index + 1]) and line.strip():
+            skip_next = False
             level = 1 if lines[index + 1].strip().startswith("=") else 2
             _push_heading(stack, level, line.strip())
             index += 2
             continue
         paragraph, start, index = _collect_paragraph(lines, index)
+        if skip_next:
+            skip_next = False
+            continue
         blocks.append(_Block(paragraph, start + 1, _section(stack)))
     return blocks
 
@@ -275,6 +312,17 @@ def _section(stack: list[tuple[int, str]]) -> str:
     return " > ".join(title for _, title in stack)
 
 
+def _is_ignore_marker(line: str) -> bool:
+    """Return whether ``line`` is an ignore marker."""
+    # @req jfjjf5
+    # @req pcbkoq
+    trimmed = line.rstrip(" \t")
+    leading = len(trimmed) - len(trimmed.lstrip(" "))
+    if leading > 3:
+        return False
+    return trimmed[leading:] == _IGNORE_MARKER
+
+
 def _is_fence(line: str) -> bool:
     return _FENCE.match(line) is not None
 
@@ -294,8 +342,10 @@ def _is_thematic(line: str) -> bool:
 
 
 def _is_boundary(line: str) -> bool:
+    # @req 52lrwc
     return bool(
-        _is_thematic(line)
+        _is_ignore_marker(line)
+        or _is_thematic(line)
         or _is_setext(line)
         or _is_fence(line)
         or _ATX.match(line)

@@ -472,3 +472,23 @@ def test_missing_or_unreadable_specification_exits_2(project: Path, capsys) -> N
     assert as_directory == 2
     assert captured.out == ""
     assert "directory" in captured.err
+
+
+def test_ignored_copy_records_no_specification_location() -> None:
+    # @req pcgzq5
+    # @req ro6kkt
+    text = (
+        "The widget MUST be red.\n\n"
+        "<!-- reqchk: ignore -->\n\n"
+        "The widget MUST be red.\n"
+    )
+    sentences = extract_sentences(text)
+    assert [(sentence.line, sentence.normalized) for sentence in sentences] == [
+        (1, "The widget MUST be red.")
+    ]
+    code, report, message = build_catalog(sentences, "SPECIFICATION.md", _scan())
+    assert code == 0 and message is None and report is not None
+    assert [
+        (location.line, location.path) for location in report.requirements[0].locations
+    ] == [(1, "SPECIFICATION.md")]
+    assert "reqchk" not in json.dumps(report_dict(report))
