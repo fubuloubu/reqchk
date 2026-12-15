@@ -42,7 +42,7 @@ This repository is also one of the integration test cases. That case runs `req` 
 
 ## Installation
 
-The package requires Python 3.13 or newer. The command it installs is `req`.
+The package requires Python 3.12 or newer. The command it installs is `req`.
 
 ```bash
 uvx --from reqchk req
