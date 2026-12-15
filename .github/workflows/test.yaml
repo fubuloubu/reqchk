@@ -1,4 +1,11 @@
-on: ["push", "pull_request"]
+on:
+  # Feature-branch pushes already run through pull_request. A second push
+  # run duplicates the required checks, and a cancelled duplicate blocks
+  # merge even when the pull request job passed.
+  push:
+    branches:
+      - main
+  pull_request:
 
 name: Test
 
