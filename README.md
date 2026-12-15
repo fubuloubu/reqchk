@@ -197,6 +197,25 @@ A project can hand the specification to an agent and keep the normative sentence
 
 ```text
 Implement the behavior named by each requirement sentence. Add a test that fails if that behavior is removed, and cite that requirement's identifier from the implementing code and from the test. Leave the specification unchanged. If a sentence cannot be implemented, or it conflicts with another sentence, stop, quote the sentences, and wait for approval before changing any wording. `req check` passes when those citations are present and name live requirements. Keep working until prek passes.
+
+Put each @req reference on the narrowest line or block that achieves the requirement, not in a stack of bare identifiers at the top of a function, unless the whole function is the implementation. Prefer a trailing end-of-line comment when one line achieves it. Add a short note that says how that spot meets the requirement, and give each requirement its own note when one line covers several. In tests, put the reference on the assertion or the setup that proves the behavior.
+```
+
+A reference is how a reviewer gets from a requirement to the line that meets it. This is the shape to avoid, and the shape to write:
+
+```python
+# Bad
+def normalize(text: str) -> str:
+    # @req 3s3dxj
+    # @req zojzlv
+    folded = unicodedata.normalize("NFKC", text)
+    return _WHITESPACE.sub(" ", folded).strip()
+
+
+# Good
+def normalize(text: str) -> str:
+    folded = unicodedata.normalize("NFKC", text)  # @req qiu4ba compatibility fold
+    return _WHITESPACE.sub(" ", folded).strip()  # @req zojzlv collapse whitespace
 ```
 
 Put implementation context outside the specification, in the prompt or the project's other docs. `req check` lists the citation gaps: a requirement with no source reference, a requirement with no test reference, or a reference that names an identifier the specification does not contain. While the specification on disk matches `HEAD`, `req diff` reports no findings, so a finding during the build means the specification moved. Show that report and wait for approval before retagging. After an approved wording change, the edit loop above is how the new identifier gets linked and the old citations go away.

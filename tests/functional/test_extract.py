@@ -9,14 +9,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_strip_markup_keeps_words_and_drops_destinations() -> None:
-    # @req uz35vr
-    # @req reymj5
-    # @req pbgws3
-    # @req yblgoq
     text = (
         "Read [the rules](http://example.test/spec) in `src/` "
         "and *keep* missing_source."
     )
+    # @req uz35vr the link label "the rules" stays
+    # @req reymj5 the URL is gone
+    # @req pbgws3 the backticks and the asterisks are gone
+    # @req yblgoq src/ and keep remain
     assert strip_markup(text) == "Read the rules in src/ and keep missing_source."
     image = "The logo ![MUST](icon.png) MUST remain."
     assert "icon.png" not in strip_markup(image)
@@ -25,16 +25,6 @@ def test_strip_markup_keeps_words_and_drops_destinations() -> None:
 
 
 def test_sentence_rules_and_ignored_regions() -> None:
-    # @req bnstl4
-    # @req t3m37k
-    # @req g6zhbd
-    # @req qhxydj
-    # @req 7nlsmk
-    # @req yhi4n4
-    # @req uvtce3
-    # @req cepyvf
-    # @req 3rxsge
-    # @req fnw6uy
     text = """
 Before any heading the tool MUST be found.
 
@@ -72,53 +62,65 @@ MUST span lines.
 """
     sentences = extract_sentences(text)
     statements = [sentence.normalized for sentence in sentences]
+    # @req bnstl4 the paragraph before any heading is still collected
     assert statements[0] == "Before any heading the tool MUST be found."
+    # @req 3rxsge that sentence has an empty section
     assert sentences[0].section == ""
     assert sentences[0].line == 2
+    # @req yhi4n4 3.14 stays inside one sentence
     assert "The value 3.14 MUST stay in one sentence." in statements
+    # @req uvtce3 "e.g." is not protected, so the sentence ends there
+    # @req qhxydj the period, the space, and the uppercase V end it
     assert "The tool MUST handle e.g." in statements
     assert "Values plainly." not in statements
+    # @req t3m37k fenced and indented code are not requirements
     assert not any(
         "fenced" in statement or "indented" in statement for statement in statements
     )
+    # @req t3m37k tables, raw HTML, and footnote definitions are not requirements
     assert not any(
         "table" in statement or "html" in statement or "footnote" in statement
         for statement in statements
     )
     assert "The link text MUST survive here." in statements
     assert "http://example.test" not in " ".join(statements)
+    # @req bnstl4 the quotation and the list item are both collected
     assert "The quoted tool MUST count." in statements
     assert "The listed tool MUST count." in statements
     nested = next(sentence for sentence in sentences if "nested" in sentence.normalized)
+    # @req fnw6uy the section is the outer heading, then the inner one
     assert nested.section == "Outer > Inner"
     spanned = next(
         sentence
         for sentence in sentences
         if sentence.normalized.startswith("The file tool")
     )
+    # @req g6zhbd the line break is inside one sentence, then keywords are read
+    # @req 7nlsmk the period at the end of the block closes that sentence
     assert spanned.normalized == "The file tool MUST span lines."
+    # @req cepyvf every kept sentence is one requirement, keywords and all
     assert all(sentence.keywords for sentence in sentences)
 
 
 def test_duplicate_statements_keep_distinct_lines() -> None:
-    # @req 7s532z
     text = "# Alpha\n\nThe widget MUST be red.\n\n# Beta\n\nThe widget MUST be red.\n"
     sentences = extract_sentences(text)
     assert len(sentences) == 2
+    # @req 7s532z both occurrences are kept, on different lines
     assert sentences[0].line != sentences[1].line
     assert sentences[0].section == "Alpha"
     assert sentences[1].section == "Beta"
 
 
 def test_repository_specification_is_a_requirement_catalog() -> None:
-    # @req jtwgck
-    # @req 4uey6b
+    # @req jtwgck the repository spec is read as UTF-8 and parsed as markdown
     sentences = extract_sentences(
         (ROOT / "SPECIFICATION.md").read_text(encoding="utf-8")
     )
     statements = [sentence.normalized for sentence in sentences]
     assert len(sentences) > 100
     assert all(sentence.normalized.endswith(".") for sentence in sentences)
+    # @req 4uey6b every keyword found is one of the RFC phrases
     assert all(set(sentence.keywords) <= set(KEYWORDS) for sentence in sentences)
     assert not any(
         statement in {"MUST", "MUST NOT", "OPTIONAL"} for statement in statements

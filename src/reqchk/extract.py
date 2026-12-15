@@ -43,18 +43,12 @@ class _Block:
 
 def extract_sentences(text: str) -> list[Sentence]:
     """Return requirement sentences in document order."""
-    # @req bnstl4
-    # @req g6zhbd
-    # @req qhxydj
-    # @req 7nlsmk
-    # @req yhi4n4
-    # @req uvtce3
-    # @req cepyvf
-    # @req q5q3ny
     sentences: list[Sentence] = []
     for block in _prose_blocks(text.splitlines()):
         stripped = strip_markup(block.text)
+        # @req g6zhbd the block is split into sentences before keywords are read
         for sentence, offset in _split_sentences(stripped):
+            # @req q5q3ny store the normalized sentence; the id is hashed from it
             normalized = normalize(sentence)
             if not normalized:
                 continue
@@ -62,25 +56,29 @@ def extract_sentences(text: str) -> list[Sentence]:
             if not keywords:
                 continue
             line = block.line + stripped.count("\n", 0, offset)
+            # @req cepyvf one Sentence for this sentence, however many keywords
             sentences.append(Sentence(normalized, tuple(keywords), block.section, line))
     return sentences
 
 
 def strip_markup(text: str) -> str:
     """Return the words a reader sees, without Markdown markup."""
-    # @req uz35vr
-    # @req reymj5
-    # @req pbgws3
-    # @req yblgoq
+    # @req t3m37k drop an image, including the alternative text inside it
     text = _IMAGE.sub("", text)
+    # @req uz35vr group 1 is the visible label and stays in the prose
+    # @req reymj5 the destination in parentheses or brackets is not substituted
     text = _LINK.sub(r"\1", text)
     text = _AUTOLINK.sub(r"\1", text)
     text = _HTML_TAG.sub("", text)
     text = _FOOTNOTE_MARK.sub("", text)
+    # @req pbgws3 backtick characters are deleted
+    # @req yblgoq the words that sat between those backticks remain
     text = text.replace("`", "")
     previous = None
     while previous != text:
         previous = text
+        # @req pbgws3 emphasis markers are replaced by the words they wrap
+        # @req yblgoq the wrapped words are the text that remains
         text = _STRONG.sub(lambda match: match.group(1) or match.group(2), text)
         text = _EMPHASIS_STAR.sub(r"\1", text)
         text = _EMPHASIS_UNDER.sub(r"\1", text)
@@ -103,9 +101,13 @@ def _split_sentences(text: str) -> list[tuple[str, int]]:
                 and text[index + 1].isdigit()
             )
             if between_digits:
+                # @req yhi4n4 digits on both sides keep this period in the sentence
                 index += 1
                 continue
             rest = text[index + 1 :]
+            # @req 7nlsmk .!? with nothing after it ends the sentence
+            # @req qhxydj whitespace and an uppercase letter after .!? ends it
+            # @req uvtce3 no abbreviation exception, so "e.g." can end here
             if rest == "" or re.match(r"\s+[A-Z]", rest):
                 parts.append((text[start : index + 1], start))
                 next_index = index + 1
@@ -121,19 +123,6 @@ def _split_sentences(text: str) -> list[tuple[str, int]]:
 
 
 def _prose_blocks(lines: list[str]) -> list[_Block]:
-    # @req t3m37k
-    # @req bnstl4
-    # @req jfjjf5
-    # @req pcbkoq
-    # @req 52lrwc
-    # @req ubyspn
-    # @req ro6kkt
-    # @req pcgzq5
-    # @req bshm3z
-    # @req phhwjb
-    # @req cumqjl
-    # @req btp2zt
-    # @req az7p5t
     blocks: list[_Block] = []
     stack: list[tuple[int, str]] = []
     index = 0
@@ -153,32 +142,36 @@ def _prose_blocks(lines: list[str]) -> list[_Block]:
             index += 1
             continue
         if _is_fence(line):
-            skip_next = False
+            skip_next = False  # @req t3m37k skip a fenced block
             index = _skip_fence(lines, index)
             continue
         if _FOOTNOTE.match(line):
-            skip_next = False
+            skip_next = False  # @req t3m37k skip a footnote
             index = _skip_footnote(lines, index)
             continue
         if _HTML.match(line):
             skip_next = False
+            # @req t3m37k skip a raw HTML block through the following lines
             index += 1
             while index < count and lines[index].strip():
                 index += 1
             continue
         if _TABLE.match(line):
             skip_next = False
+            # @req t3m37k skip a table
             while index < count and _TABLE.match(lines[index]):
                 index += 1
             continue
         heading = _ATX.match(line)
         if heading:
             skip_next = False
+            # @req t3m37k a heading updates the section and is not prose
             _push_heading(stack, len(heading.group(2)), heading.group(3) or "")
             index += 1
             continue
         if line.startswith("    ") or line.startswith("\t"):
             skip_next = False
+            # @req t3m37k skip an indented code block
             index = _skip_indented_code(lines, index)
             continue
         if _QUOTE.match(line):
@@ -187,6 +180,7 @@ def _prose_blocks(lines: list[str]) -> list[_Block]:
                 skip_next = False
                 continue
             if quote.strip():
+                # @req bnstl4 collect this quotation in document order
                 blocks.append(_Block(quote, start + 1, _section(stack)))
             continue
         if _LIST.match(line):
@@ -194,6 +188,7 @@ def _prose_blocks(lines: list[str]) -> list[_Block]:
             if skip_next:
                 skip_next = False
                 continue
+            # @req bnstl4 collect this list item in document order
             blocks.append(_Block(item, start + 1, _section(stack)))
             continue
         if index + 1 < count and _is_setext(lines[index + 1]) and line.strip():
@@ -206,6 +201,7 @@ def _prose_blocks(lines: list[str]) -> list[_Block]:
         if skip_next:
             skip_next = False
             continue
+        # @req bnstl4 collect this paragraph in document order
         blocks.append(_Block(paragraph, start + 1, _section(stack)))
     return blocks
 
@@ -307,8 +303,8 @@ def _push_heading(stack: list[tuple[int, str]], level: int, title: str) -> None:
 
 
 def _section(stack: list[tuple[int, str]]) -> str:
-    # @req fnw6uy
-    # @req 3rxsge
+    # @req fnw6uy outermost-first titles joined with " > "
+    # @req 3rxsge an empty stack joins to ""
     return " > ".join(title for _, title in stack)
 
 
