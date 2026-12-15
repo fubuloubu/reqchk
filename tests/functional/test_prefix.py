@@ -235,7 +235,6 @@ def test_invalid_front_matter_exits_2_without_a_report(
     # @req mlkbir
     # @req 25sbcn
     # @req j2t4lm
-    # @req vhaeil
     # @req jkhaml
     # @req cheyhh
     # @req zohum4
@@ -247,7 +246,7 @@ def test_invalid_front_matter_exits_2_without_a_report(
         ("---\nprefix: RQ\nprefix: API\n---\n", "key prefix is repeated."),
         ("---\nThe widget MUST be red.\n---\n", "is not a mapping."),
         ("---\n- RQ\n---\n", "is not a mapping."),
-        ("---\nid: doc\nprefix: RQ\n---\n", "key id is not a prefix setting."),
+        ("---\nid: one\nid: two\nprefix: RQ\n---\n", "key id is repeated."),
         ("---\nprefix: 1\n---\n", "key prefix is not a string."),
         ("---\nprefix: true\n---\n", "key prefix is not a string."),
         ("---\nprefix: NO\n---\n", "key prefix is not a string."),
@@ -268,6 +267,39 @@ def test_invalid_front_matter_exits_2_without_a_report(
         assert exited.value.code == 2
         assert captured.out == ""
         assert expected in captured.err
+
+
+def test_other_front_matter_keys_are_ignored(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # @req dhlowa
+    # @req cejgsm
+    derived = requirement_id(_STATEMENT)
+    qualified = qualify(derived, "RQ")
+    _write(
+        project / "SPECIFICATION.md",
+        "---\nid: doc\ntitle: Widget\nprefix: RQ\n---\n\n" + _STATEMENT + "\n",
+    )
+    _write(project / "src" / "widget.py", f"# {_MARK} {qualified}\n")
+    _write(project / "tests" / "test_widget.py", f"# {_MARK} {qualified}\n")
+    with pytest.raises(SystemExit) as prefixed:
+        main(["list", "--format", "json"])
+    assert prefixed.value.code == 0
+    assert json.loads(capsys.readouterr().out)["requirements"][0]["id"] == qualified
+
+    _write(
+        project / "SPECIFICATION.md",
+        "---\nid: doc\ntitle: Widget\n---\n\n" + _STATEMENT + "\n",
+    )
+    _write(project / "src" / "widget.py", f"# {_MARK} {derived}\n")
+    _write(project / "tests" / "test_widget.py", f"# {_MARK} {derived}\n")
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as bare:
+        main(["check", "--format", "json"])
+    assert bare.value.code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["summary"]["with_source"] == 1
 
 
 def test_omitted_prefix_leaves_bare_identifiers(

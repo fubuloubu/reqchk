@@ -352,7 +352,6 @@ def _accept_front_matter(text: str, display: str, error: Console) -> FrontMatter
     # @req mlkbir
     # @req 25sbcn
     # @req j2t4lm
-    # @req vhaeil
     # @req jkhaml
     # @req cheyhh
     # @req zohum4

@@ -55,7 +55,7 @@ def load_front_matter(text: str, display: str) -> FrontMatter:
     # @req mlkbir
     # @req 25sbcn
     # @req j2t4lm
-    # @req vhaeil
+    # @req dhlowa
     # @req cejgsm
     # @req 5oszg5
     # @req jkhaml
@@ -78,11 +78,6 @@ def load_front_matter(text: str, display: str) -> FrontMatter:
         return FrontMatter(None, prose, None)
     if not isinstance(loaded, dict):
         return FrontMatter(None, text, f"{display} front matter is not a mapping.")
-    unknown = next((key for key in loaded if key != "prefix"), None)
-    if unknown is not None:
-        return FrontMatter(
-            None, text, f"{display} key {unknown} is not a prefix setting."
-        )
     if "prefix" not in loaded:
         return FrontMatter(None, prose, None)
     prefix, error = _prefix_value(loaded["prefix"], display)

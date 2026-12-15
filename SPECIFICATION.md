@@ -594,7 +594,7 @@ The tool MUST exit 2 when that front matter repeats a key.
 
 The tool MUST exit 2 when that front matter is not a mapping.
 
-The tool MUST exit 2 when that front matter contains a key other than `prefix`.
+The tool MUST ignore a front matter key other than `prefix`.
 
 An omitted `prefix` key MUST leave requirement identifiers unchanged.
 
