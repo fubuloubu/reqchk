@@ -109,6 +109,26 @@ def is_identifier(token: str) -> bool:
     return _ID_ALPHABET.fullmatch(token) is not None
 
 
+def qualify(derived: str, prefix: str | None) -> str:
+    """Join a document prefix in front of a derived identifier."""
+    # @req gpbb2s
+    # @req 7lasec
+    # @req u24rbv
+    # @req rtp45h
+    if prefix is None:
+        return derived
+    return f"{prefix}-{derived}"
+
+
+def is_qualified(token: str, prefix: str) -> bool:
+    """Return whether ``token`` is ``prefix``, a hyphen, and a derived identifier."""
+    # @req rq4lnx
+    # @req zytt3r
+    # @req sngjgm
+    head, separator, tail = token.partition("-")
+    return bool(separator) and head == prefix and is_identifier(tail)
+
+
 def _bounded(text: str, start: int, end: int) -> bool:
     before = start == 0 or not _is_word(text[start - 1])
     after = end == len(text) or not _is_word(text[end])

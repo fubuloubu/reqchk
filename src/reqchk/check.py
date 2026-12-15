@@ -15,6 +15,7 @@ from reqchk.catalog import (
     Finding,
     Location,
     Requirement,
+    _accept_front_matter,
     _drafts,
     _read_specification,
     _section_matches,
@@ -95,6 +96,9 @@ def execute_check(
     if loaded is None:
         return 2
     text, spec_path = loaded
+    front = _accept_front_matter(text, spec_path, error)
+    if front is None:
+        return 2
     settings, failure = load_settings(
         Path.cwd(),
         marker=marker,
@@ -111,18 +115,20 @@ def execute_check(
         spec,
         marker=settings.marker,
         ignore=settings.ignore,
+        prefix=front.prefix,
     )
     if scan.errors:
         for message in scan.errors:
             error.print(message, highlight=False)
         return 2
     code, report, message = build_check_report(
-        extract_sentences(text),
+        extract_sentences(front.prose),
         spec_path,
         scan,
         identifier=identifier,
         section=section,
         keyword=keyword,
+        prefix=front.prefix,
     )
     if message:
         error.print(message, highlight=False)
@@ -144,6 +150,7 @@ def build_check_report(
     identifier: str | None = None,
     section: str | None = None,
     keyword: str | None = None,
+    prefix: str | None = None,
 ) -> tuple[int, CheckReport | None, str | None]:
     """Build the check report. Return `(code, report, error message)`."""
     # @req fq4pg4
@@ -174,7 +181,7 @@ def build_check_report(
     # @req ofikzm
     if keyword is not None and keyword not in KEYWORDS:
         return 2, None, f"{keyword} is not a normative keyword."
-    drafts = _drafts(sentences, spec_path, scan.references)
+    drafts = _drafts(sentences, spec_path, scan.references, prefix)
     live = {draft.requirement.id for draft in drafts}
     selected = [
         draft

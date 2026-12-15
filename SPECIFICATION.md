@@ -602,6 +602,58 @@ A collision MUST be reported as a finding.
 
 A collision alone MUST NOT make the tool exit 2.
 
+## Requirement prefix
+
+The tool MUST recognize YAML front matter only when the specification begins with a line that is exactly `---` and a later line is exactly `---`.
+
+The tool MUST ignore that front matter when it collects prose.
+
+The tool MUST record each specification line as its position in the file when front matter precedes the statement.
+
+The tool MUST exit 2 when that front matter is not valid YAML.
+
+The tool MUST exit 2 when that front matter repeats a key.
+
+The tool MUST exit 2 when that front matter is not a mapping.
+
+The tool MUST ignore a front matter key other than `prefix`.
+
+An omitted `prefix` key MUST leave requirement identifiers unchanged.
+
+A `prefix` key MUST set the prefix to its string value without surrounding whitespace.
+
+The tool MUST exit 2 when `prefix` is not a string.
+
+The tool MUST exit 2 when the prefix is empty.
+
+The tool MUST exit 2 when the prefix does not start with an ASCII letter, or when it contains a character other than an ASCII letter or digit.
+
+The tool MUST match the prefix with case sensitivity.
+
+The prefix MUST NOT change the identifier derived from the normalized statement.
+
+When a prefix is set, the tool MUST qualify that identifier as the prefix, a hyphen, and the derived identifier.
+
+When a prefix is set, the live requirement identifier MUST be the qualified identifier.
+
+When a prefix is set, a reference MUST be the configured marker, followed by whitespace, followed by the qualified identifier, and that form MUST replace the rule that a reference token is exactly 6 characters from the identifier alphabet.
+
+When a prefix is set, the tool MUST classify a marker as a malformed reference when its token is not a qualified identifier.
+
+When a prefix is set, the tool MUST NOT treat a token that is only the derived identifier as a reference to that requirement.
+
+When a prefix is set, `req list`, `req check`, and `req diff` MUST show the qualified identifier in text and in JSON.
+
+The tool MUST qualify each baseline identifier with the prefix in the specification at `HEAD`.
+
+The tool MUST qualify each working-copy identifier with the prefix in the specification on disk.
+
+The tool MUST read reference tokens with the working-copy prefix when the working copy exists.
+
+The tool MUST read reference tokens with the baseline prefix when the working copy is absent.
+
+When no prefix is set, the tool MUST leave identifiers, reference tokens, and reports unchanged.
+
 ## Out of scope
 
 The tool MUST NOT search files outside the source root and the test root.

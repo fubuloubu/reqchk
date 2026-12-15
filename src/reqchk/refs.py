@@ -6,10 +6,11 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from reqchk.identify import is_identifier
+from reqchk.identify import is_identifier, is_qualified
 
 DEFAULT_MARKER = "@" + "req"
 _TOKEN = re.compile(r"[ \t]+([A-Za-z0-9]*)")
+_QUALIFIED_TOKEN = re.compile(r"[ \t]+([A-Za-z0-9-]*)")
 _CONFIG_NAME = ".reqchk.toml"
 _KEYS = frozenset({"marker", "ignore", "source", "tests"})
 
@@ -130,6 +131,7 @@ def scan_roots(
     *,
     marker: str = DEFAULT_MARKER,
     ignore: tuple[str, ...] = (),
+    prefix: str | None = None,
 ) -> Scan:
     """Scan the source and test roots, skipping the specification file itself."""
     base = cwd or Path.cwd()
@@ -139,7 +141,7 @@ def scan_roots(
     skipped: list[str] = []
     errors: list[str] = []
     for root, role in ((src, "source"), (tests, "test")):
-        part = _scan_root(root, role, spec_resolved, base, marker, ignore)
+        part = _scan_root(root, role, spec_resolved, base, marker, ignore, prefix)
         references.extend(part.references)
         malformed.extend(part.malformed)
         skipped.extend(part.skipped)
@@ -153,6 +155,7 @@ def scan_text(
     role: str,
     path: str,
     marker: str = DEFAULT_MARKER,
+    prefix: str | None = None,
 ) -> tuple[list[Reference], list[Malformed]]:
     """Return markers in one UTF-8 text."""
     # @req qerpmi
@@ -164,14 +167,22 @@ def scan_text(
     # @req 5icite
     # @req trdxoe
     # @req asxnv7
+    # @req zytt3r
+    # @req sngjgm
+    # @req equod6
+    # @req rtp45h
     pattern = re.compile(rf"(?<![\w]){re.escape(marker)}(?![\w])")
+    token_pattern = _TOKEN if prefix is None else _QUALIFIED_TOKEN
     references: list[Reference] = []
     malformed: list[Malformed] = []
     for number, line in enumerate(text.splitlines(), start=1):
         for match in pattern.finditer(line):
-            token_match = _TOKEN.match(line, match.end())
+            token_match = token_pattern.match(line, match.end())
             token = token_match.group(1) if token_match else ""
-            if is_identifier(token):
+            accepted = (
+                is_identifier(token) if prefix is None else is_qualified(token, prefix)
+            )
+            if accepted:
                 references.append(Reference(role, path, number, token))
             else:
                 malformed.append(Malformed(role, path, number))
@@ -277,6 +288,7 @@ def _scan_root(
     cwd: Path,
     marker: str,
     ignore: tuple[str, ...],
+    prefix: str | None,
 ) -> Scan:
     # @req we6rux
     # @req tjaaat
@@ -329,7 +341,9 @@ def _scan_root(
             except OSError as exc:
                 errors.append(str(exc))
                 continue
-            found, bad = scan_text(text, role=role, path=displayed, marker=marker)
+            found, bad = scan_text(
+                text, role=role, path=displayed, marker=marker, prefix=prefix
+            )
             references.extend(found)
             malformed.extend(bad)
     skipped.sort()
