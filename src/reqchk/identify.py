@@ -111,21 +111,22 @@ def is_identifier(token: str) -> bool:
 
 def qualify(derived: str, prefix: str | None) -> str:
     """Join a document prefix in front of a derived identifier."""
-    # @req gpbb2s
-    # @req 7lasec
-    # @req u24rbv
-    # @req rtp45h
     if prefix is None:
+        # @req rtp45h no prefix, so the derived identifier is used as-is
         return derived
+    # @req gpbb2s derived is still the hash; the prefix is only joined in front
+    # @req 7lasec the live form is the prefix, a hyphen, then the hash
+    # @req u24rbv callers store this string as the requirement id
     return f"{prefix}-{derived}"
 
 
 def is_qualified(token: str, prefix: str) -> bool:
     """Return whether ``token`` is ``prefix``, a hyphen, and a derived identifier."""
-    # @req rq4lnx
-    # @req zytt3r
-    # @req sngjgm
     head, separator, tail = token.partition("-")
+    # @req rq4lnx head == prefix keeps the prefix's case
+    # @req zytt3r the token is prefix, hyphen, and a 6-character identifier
+    # @req sngjgm a token that fails this is not a well-formed reference
+    # @req equod6 a bare derived id has no hyphen, so it fails
     return bool(separator) and head == prefix and is_identifier(tail)
 
 

@@ -137,12 +137,6 @@ def _statements(text: str) -> list[str]:
 
 
 def test_ignore_marker_skips_one_prose_block() -> None:
-    # @req jfjjf5
-    # @req pcbkoq
-    # @req 52lrwc
-    # @req ubyspn
-    # @req ro6kkt
-    # @req phhwjb
     blank = """
 The tool MUST stay.
 
@@ -152,6 +146,9 @@ The tool MUST go. The tool SHOULD also go.
 
 The tool MUST remain.
 """
+    # @req ubyspn the blank line does not cancel the skip of MUST go
+    # @req ro6kkt MUST go and SHOULD also go are not requirements
+    # @req phhwjb MUST remain, the next block, is kept
     assert _statements(blank) == [
         "The tool MUST stay.",
         "The tool MUST remain.",
@@ -167,6 +164,8 @@ The parser MUST keep this sentence.
         "The parser MUST keep this sentence."
     ]
     assert sentences[0].section == "After"
+    # @req jfjjf5 the marker was read before it could be treated as HTML
+    # @req 52lrwc the marker text is not part of the following sentence
     assert "reqchk" not in sentences[0].normalized
 
     listed = """
@@ -204,6 +203,7 @@ The tool MUST remain.
     spaced = (
         "   <!-- reqchk: ignore -->  \n\nThe tool MUST go.\n\nThe tool MUST stay.\n"
     )
+    # @req pcbkoq three leading spaces and trailing spaces still match
     assert _statements(spaced) == ["The tool MUST stay."]
     windows = "<!-- reqchk: ignore -->\r\n\r\nThe tool MUST go.\r\n"
     assert _statements(windows) == []
@@ -216,8 +216,6 @@ The tool MUST remain.
 
 
 def test_ignore_marker_matches_the_line_exactly() -> None:
-    # @req pcbkoq
-    # @req bshm3z
     for text in (
         "<!-- reqchk: ignore this -->\n\nThe tool MUST remain.\n",
         "<!-- REQCHK: IGNORE -->\n\nThe tool MUST remain.\n",
@@ -228,6 +226,7 @@ def test_ignore_marker_matches_the_line_exactly() -> None:
         "> <!-- reqchk: ignore -->\n>\n> The quoted tool MUST remain.\n",
         "```\n<!-- reqchk: ignore -->\n```\n\nThe tool MUST remain.\n",
     ):
+        # @req pcbkoq a different spelling does not skip the following sentence
         assert any("MUST" in statement for statement in _statements(text))
 
     heading = "<!-- reqchk: ignore -->\n\n# Section\n\nThe tool MUST remain.\n"
@@ -248,15 +247,14 @@ def test_ignore_marker_matches_the_line_exactly() -> None:
         "<!-- reqchk: ignore -->\n\n<!-- note -->\n\nThe tool MUST remain.\n",
     ):
         statements = _statements(text)
+        # @req bshm3z a heading, break, fence, table, or comment cancels the skip
         assert "The tool MUST remain." in statements
         assert not any("ignored" in statement for statement in statements)
 
 
 def test_other_html_comments_keep_their_region() -> None:
-    # @req cumqjl
-    # @req btp2zt
-    # @req jfjjf5
     separated = "<!-- A note about MUST. -->\n\nThe tool MUST remain.\n"
+    # @req btp2zt a blank line after a plain comment still leaves the next sentence
     assert _statements(separated) == ["The tool MUST remain."]
 
     swallowed = (
@@ -264,20 +262,18 @@ def test_other_html_comments_keep_their_region() -> None:
         "# Swallowed\nThe swallowed tool MUST also vanish.\n\n"
         "The tool MUST remain.\n"
     )
+    # @req cumqjl the lines after the comment, up to the blank, are not prose
     assert _statements(swallowed) == ["The tool MUST remain."]
 
     block = "<div>\nThe html block tool MUST vanish.\n</div>\n\nThe tool MUST remain.\n"
     assert _statements(block) == ["The tool MUST remain."]
 
     hidden = "<div>\n<!-- reqchk: ignore -->\n</div>\n\nThe tool MUST remain.\n"
+    # @req jfjjf5 the marker inside a div is HTML, so it does not skip the next sentence
     assert _statements(hidden) == ["The tool MUST remain."]
 
 
 def test_rfc2119_boilerplate_is_not_a_requirement() -> None:
-    # @req ubyspn
-    # @req ro6kkt
-    # @req jfjjf5
-    # @req phhwjb
     classic = (
         'The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", '
         '"SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and '
@@ -297,6 +293,10 @@ def test_rfc2119_boilerplate_is_not_a_requirement() -> None:
         "The widget MUST be red.\n"
     )
     sentences = extract_sentences(text)
+    # @req ubyspn each ignore marker skips the following paragraph, blanks included
+    # @req ro6kkt neither boilerplate paragraph becomes a requirement
+    # @req phhwjb the second marker does not also skip the widget sentence
+    # @req jfjjf5 the markers were honored instead of being read as HTML
     assert [sentence.normalized for sentence in sentences] == [
         "The widget MUST be red."
     ]

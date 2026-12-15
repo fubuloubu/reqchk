@@ -347,9 +347,6 @@ def test_repository_check_is_complete(
 def test_ignored_statement_stays_out_of_skipped_output(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # @req az7p5t
-    # @req ro6kkt
-    # @req ubyspn
     boilerplate = (
         "The key words MUST, SHOULD, and MAY in this document "
         "are to be interpreted as described in RFC 2119."
@@ -365,6 +362,9 @@ def test_ignored_statement_stays_out_of_skipped_output(
     listed_out = capsys.readouterr().out
     assert listed.value.code == 0
     assert "src/bad.py" in listed_out
+    # @req ubyspn the ignored boilerplate is not listed
+    # @req ro6kkt it is not a requirement in the text output
+    # @req az7p5t the ignored paragraph is not shown as a skipped file
     assert "RFC 2119" not in listed_out
     assert "reqchk" not in listed_out
     assert "The widget MUST be red." in listed_out
@@ -373,6 +373,7 @@ def test_ignored_statement_stays_out_of_skipped_output(
         main(["list", "--format", "json"])
     payload = json.loads(capsys.readouterr().out)
     assert json_list.value.code == 0
+    # @req az7p5t skipped_file_paths lists only the non-UTF-8 file
     assert payload["skipped_file_paths"] == ["src/bad.py"]
     assert [item["statement"] for item in payload["requirements"]] == [
         "The widget MUST be red."

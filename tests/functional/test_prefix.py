@@ -19,11 +19,6 @@ _STATEMENT = "The widget MUST be red."
 def test_reports_show_the_qualified_identifier(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # @req 7lasec
-    # @req u24rbv
-    # @req aoqdqw
-    # @req gpbb2s
-    # @req zytt3r
     derived = requirement_id(_STATEMENT)
     qualified = qualify(derived, "RQ")
     _write(
@@ -35,6 +30,10 @@ def test_reports_show_the_qualified_identifier(
         main(["list", "--format", "json"])
     assert listed.value.code == 0
     payload = json.loads(capsys.readouterr().out)
+    # @req 7lasec the id is RQ- plus the hash
+    # @req u24rbv that qualified string is the live id
+    # @req aoqdqw list JSON shows it
+    # @req gpbb2s the hash suffix is still the derived identifier
     assert payload["requirements"][0]["id"] == qualified
     assert payload["requirements"][0]["id"].endswith(derived)
     assert payload["requirements"][0]["id"] != derived
@@ -43,6 +42,8 @@ def test_reports_show_the_qualified_identifier(
     with pytest.raises(SystemExit) as text:
         main(["list"])
     assert text.value.code == 0
+    # @req aoqdqw the text list prints the qualified id
+    # @req zytt3r the source line cited RQ-hash, so the requirement is addressed
     assert qualified in capsys.readouterr().out
 
     capsys.readouterr()
@@ -77,12 +78,6 @@ def test_reports_show_the_qualified_identifier(
 def test_diff_shows_each_copy_prefix(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # @req aoqdqw
-    # @req rpbbsq
-    # @req pfmxf3
-    # @req shw3rs
-    # @req 7lasec
-    # @req u24rbv
     _git_init(project)
     derived = requirement_id(_STATEMENT)
     _write(project / "SPECIFICATION.md", f"{_STATEMENT}\n")
@@ -103,8 +98,14 @@ def test_diff_shows_each_copy_prefix(
     payload = json.loads(capsys.readouterr().out)
     changed = payload["findings"][0]
     assert changed["category"] == "changed"
+    # @req rpbbsq id is the unprefixed identifier from HEAD
+    # @req pfmxf3 new_id is RQ-hash from the file on disk
+    # @req aoqdqw both forms appear in the JSON finding
+    # @req 7lasec new_id is the prefix joined to the same hash
+    # @req u24rbv new_id is the live working-copy identifier
     assert changed["id"] == derived
     assert changed["new_id"] == qualified
+    # @req shw3rs the new RQ-hash citation is fresh, so the working-copy prefix was used
     assert changed["source_references"][0]["stale"] is False
     assert changed["test_references"][0]["stale"] is False
 
@@ -133,10 +134,6 @@ def test_diff_shows_each_copy_prefix(
 def test_bare_token_is_malformed_and_is_not_a_reference(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # @req sngjgm
-    # @req equod6
-    # @req zytt3r
-    # @req rq4lnx
     derived = requirement_id(_STATEMENT)
     qualified = qualify(derived, "RQ")
     _write(
@@ -165,7 +162,11 @@ def test_bare_token_is_malformed_and_is_not_a_reference(
     assert exited.value.code == 1
     payload = json.loads(capsys.readouterr().out)
     categories = [item["category"] for item in payload["findings"]]
+    # @req equod6 the bare hash is not counted as a source reference
     assert "missing-source" not in categories
+    # @req sngjgm the bare hash, the wrong prefixes, and the broken tokens are malformed
+    # @req rq4lnx rq-hash is a different case from RQ, so it is malformed
+    # @req zytt3r only the RQ-hash line with a note counted as a reference
     assert categories.count("malformed-reference") == 6
     unknown = [
         item for item in payload["findings"] if item["category"] == "unknown-reference"
@@ -178,16 +179,14 @@ def test_bare_token_is_malformed_and_is_not_a_reference(
 def test_prefix_match_is_case_sensitive_and_allows_digits(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # @req rq4lnx
-    # @req gpbb2s
-    # @req 7lasec
-    # @req zohum4
     derived = requirement_id(_STATEMENT)
     _write(
         project / "SPECIFICATION.md",
         f'---\nprefix: "Rq2"\n---\n\n{_STATEMENT}\n',
     )
     qualified = qualify(derived, "Rq2")
+    # @req 7lasec the id is Rq2- plus the hash
+    # @req gpbb2s the hash suffix is unchanged
     assert qualified == f"Rq2-{derived}"
     _write(project / "src" / "widget.py", f"# {_MARK} {qualified}\n")
     _write(project / "tests" / "test_widget.py", f"# {_MARK} RQ2-{derived}\n")
@@ -196,6 +195,7 @@ def test_prefix_match_is_case_sensitive_and_allows_digits(
     assert exited.value.code == 1
     payload = json.loads(capsys.readouterr().out)
     assert payload["summary"]["with_source"] == 1
+    # @req rq4lnx RQ2-hash does not match the Rq2 prefix
     assert payload["summary"]["with_tests"] == 0
     assert payload["summary"]["malformed_reference"] == 1
     missing = next(item for item in payload["findings"] if item["id"] == qualified)
@@ -203,12 +203,10 @@ def test_prefix_match_is_case_sensitive_and_allows_digits(
 
 
 def test_qualified_token_keeps_the_marker_and_a_custom_marker() -> None:
-    # @req zytt3r
-    # @req sngjgm
-    # @req rtp45h
     qualified = "RQ-abcdef"
     text = f"prefix {_MARK} {qualified} keep {_MARK} {qualified}\n"
     references, malformed = scan_text(text, role="source", path="src/a.py", prefix="RQ")
+    # @req zytt3r both RQ-abcdef tokens are references, and the note is ignored
     assert [item.requirement_id for item in references] == [qualified, qualified]
     assert malformed == []
     custom, custom_bad = scan_text(
@@ -225,6 +223,8 @@ def test_qualified_token_keeps_the_marker_and_a_custom_marker() -> None:
         role="source",
         path="src/a.py",
     )
+    # @req rtp45h with no prefix, the bare hash is the reference and RQ-abcdef is not
+    # @req sngjgm that is the no-prefix rule; the qualified form is not required here
     assert [item.requirement_id for item in bare] == ["abcdef"]
     assert len(bare_bad) == 1
 
@@ -232,38 +232,32 @@ def test_qualified_token_keeps_the_marker_and_a_custom_marker() -> None:
 def test_invalid_front_matter_exits_2_without_a_report(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # @req mlkbir
-    # @req 25sbcn
-    # @req j2t4lm
-    # @req jkhaml
-    # @req cheyhh
-    # @req zohum4
-    # @req ecojwc
-    # @req lszufl
-    # @req rhmxro
     cases = [
-        ("---\nprefix: [\n---\n", "is not valid YAML."),
+        ("---\nprefix: [\n---\n", "is not valid YAML."),  # @req mlkbir
+        # @req 25sbcn a repeated prefix key is rejected
         ("---\nprefix: RQ\nprefix: API\n---\n", "key prefix is repeated."),
-        ("---\nThe widget MUST be red.\n---\n", "is not a mapping."),
-        ("---\n- RQ\n---\n", "is not a mapping."),
+        ("---\nThe widget MUST be red.\n---\n", "is not a mapping."),  # @req j2t4lm
+        ("---\n- RQ\n---\n", "is not a mapping."),  # @req j2t4lm
+        # @req 25sbcn a repeated id key is rejected too
         ("---\nid: one\nid: two\nprefix: RQ\n---\n", "key id is repeated."),
-        ("---\nprefix: 1\n---\n", "key prefix is not a string."),
-        ("---\nprefix: true\n---\n", "key prefix is not a string."),
-        ("---\nprefix: NO\n---\n", "key prefix is not a string."),
-        ("---\nprefix: [RQ]\n---\n", "key prefix is not a string."),
-        ("---\nprefix:\n---\n", "key prefix is not a string."),
-        ('---\nprefix: ""\n---\n', "The prefix is empty."),
-        ('---\nprefix: "   "\n---\n', "The prefix is empty."),
-        ("---\nprefix: RQ-1\n---\n", "start with a letter"),
-        ("---\nprefix: 2RQ\n---\n", "start with a letter"),
-        ("---\nprefix: R_Q\n---\n", "start with a letter"),
-        ('---\nprefix: "R Q"\n---\n', "start with a letter"),
+        ("---\nprefix: 1\n---\n", "key prefix is not a string."),  # @req jkhaml
+        ("---\nprefix: true\n---\n", "key prefix is not a string."),  # @req jkhaml
+        ("---\nprefix: NO\n---\n", "key prefix is not a string."),  # @req jkhaml
+        ("---\nprefix: [RQ]\n---\n", "key prefix is not a string."),  # @req jkhaml
+        ("---\nprefix:\n---\n", "key prefix is not a string."),  # @req jkhaml
+        ('---\nprefix: ""\n---\n', "The prefix is empty."),  # @req cheyhh
+        ('---\nprefix: "   "\n---\n', "The prefix is empty."),  # @req cheyhh
+        ("---\nprefix: RQ-1\n---\n", "start with a letter"),  # @req zohum4
+        ("---\nprefix: 2RQ\n---\n", "start with a letter"),  # @req zohum4
+        ("---\nprefix: R_Q\n---\n", "start with a letter"),  # @req zohum4
+        ('---\nprefix: "R Q"\n---\n', "start with a letter"),  # @req zohum4
     ]
     for text, expected in cases:
         _write(project / "SPECIFICATION.md", text)
         with pytest.raises(SystemExit) as exited:
             main(["check", "--format", "json"])
         captured = capsys.readouterr()
+        # @req ecojwc the --- fences were read as front matter, then rejected
         assert exited.value.code == 2
         assert captured.out == ""
         assert expected in captured.err
@@ -272,8 +266,6 @@ def test_invalid_front_matter_exits_2_without_a_report(
 def test_other_front_matter_keys_are_ignored(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # @req dhlowa
-    # @req cejgsm
     derived = requirement_id(_STATEMENT)
     qualified = qualify(derived, "RQ")
     _write(
@@ -285,6 +277,7 @@ def test_other_front_matter_keys_are_ignored(
     with pytest.raises(SystemExit) as prefixed:
         main(["list", "--format", "json"])
     assert prefixed.value.code == 0
+    # @req dhlowa id and title are ignored and the id is still RQ-hash
     assert json.loads(capsys.readouterr().out)["requirements"][0]["id"] == qualified
 
     _write(
@@ -305,10 +298,6 @@ def test_other_front_matter_keys_are_ignored(
 def test_omitted_prefix_leaves_bare_identifiers(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # @req cejgsm
-    # @req ecojwc
-    # @req rtp45h
-    # @req 5oszg5
     derived = requirement_id(_STATEMENT)
     _write(project / "SPECIFICATION.md", f"{_STATEMENT}\n")
     _write(project / "src" / "widget.py", f"# {_MARK} {derived}\n")
@@ -316,6 +305,8 @@ def test_omitted_prefix_leaves_bare_identifiers(
     with pytest.raises(SystemExit) as bare:
         main(["check", "--format", "json"])
     assert bare.value.code == 0
+    # @req cejgsm a file with no front matter keeps the bare identifier
+    # @req rtp45h the bare hash is still a valid reference
     assert json.loads(capsys.readouterr().out)["ok"] is True
 
     _write(
@@ -326,12 +317,14 @@ def test_omitted_prefix_leaves_bare_identifiers(
     with pytest.raises(SystemExit) as commented:
         main(["list", "--format", "json"])
     assert commented.value.code == 0
+    # @req ecojwc a comment-only body between fences is front matter and adds no prefix
     assert json.loads(capsys.readouterr().out)["requirements"][0]["id"] == derived
 
     _write(project / "SPECIFICATION.md", f"---\n\n{_STATEMENT}\n")
     capsys.readouterr()
     with pytest.raises(SystemExit) as unclosed:
         main(["list", "--format", "json"])
+    # @req ecojwc one --- with no closing fence is ordinary text, and the id stays bare
     assert unclosed.value.code == 0
     assert json.loads(capsys.readouterr().out)["requirements"][0]["id"] == derived
 
@@ -348,15 +341,13 @@ def test_omitted_prefix_leaves_bare_identifiers(
     with pytest.raises(SystemExit) as stripped:
         main(["list", "--format", "json"])
     assert stripped.value.code == 0
+    # @req 5oszg5 the spaces around RQ are stripped before it is joined
     assert json.loads(capsys.readouterr().out)["requirements"][0]["id"] == qualify(
         derived, "RQ"
     )
 
 
 def test_front_matter_is_not_prose_and_keeps_file_lines() -> None:
-    # @req pdqrh2
-    # @req r3ctr4
-    # @req ecojwc
     text = (
         "---\n"
         "prefix: RQ  # The hidden tool MUST stay.\n"
@@ -367,18 +358,19 @@ def test_front_matter_is_not_prose_and_keeps_file_lines() -> None:
     loaded = load_front_matter(text, "SPECIFICATION.md")
     assert loaded.error is None
     assert loaded.prefix == "RQ"
+    # @req ecojwc the two --- lines were taken as front matter
+    # @req pdqrh2 the hidden MUST sentence is blanked out of the prose
     assert "hidden tool" not in loaded.prose
     assert "prefix:" not in loaded.prose
     sentences = extract_sentences(loaded.prose)
     assert [sentence.normalized for sentence in sentences] == [_STATEMENT]
+    # @req r3ctr4 the statement stays on file line 5, not line 1 of the prose
     assert sentences[0].line == 5
 
 
 def test_deleted_specification_keeps_the_baseline_prefix(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # @req ytt5v5
-    # @req rpbbsq
     _git_init(project)
     derived = requirement_id(_STATEMENT)
     qualified = qualify(derived, "RQ")
@@ -396,6 +388,8 @@ def test_deleted_specification_keeps_the_baseline_prefix(
     payload = json.loads(capsys.readouterr().out)
     removed = payload["findings"][0]
     assert removed["category"] == "removed"
+    # @req rpbbsq the removed id is still RQ-hash from the HEAD blob
+    # @req ytt5v5 leftover RQ-hash citations used the HEAD prefix
     assert removed["id"] == qualified
     assert removed["source_references"][0]["path"] == "src/widget.py"
     assert removed["test_references"][0]["path"] == "tests/test_widget.py"

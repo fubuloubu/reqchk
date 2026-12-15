@@ -113,14 +113,14 @@ def execute_diff(
     working_front = _accept_front_matter(working, label, error)
     if working_front is None:
         return 2
-    # @req shw3rs
+    # @req shw3rs the working copy exists, so tokens use its prefix
     scan_prefix = working_front.prefix
     if baseline is not None:
         baseline_front = _accept_front_matter(baseline, label, error)
         if baseline_front is None:
             return 2
         if not spec.exists():
-            # @req ytt5v5
+            # @req ytt5v5 the file is gone, so leftover tokens use the HEAD prefix
             scan_prefix = baseline_front.prefix
     settings, settings_error = load_settings(
         Path.cwd(),
@@ -160,8 +160,8 @@ def execute_diff(
 
 def build_diff(baseline: str, working: str, scan: Scan) -> tuple[int, DiffReport]:
     """Return `(code, report)` for one baseline and one working copy."""
-    base = _requirements(baseline)
-    work = _requirements(working)
+    base = _requirements(baseline)  # @req rpbbsq baseline ids use the HEAD prefix
+    work = _requirements(working)  # @req pfmxf3 working ids use the on-disk prefix
     base_ids = {item.id for item in base}
     work_ids = {item.id for item in work}
     # @req vhek3i an identifier present on both sides is in neither list
@@ -323,18 +323,16 @@ def _read_baseline(spec: Path, cwd: Path) -> tuple[str | None, str | None]:
 
 
 def _requirements(text: str) -> list[_Requirement]:
-    # @req rpbbsq
-    # @req pfmxf3
-    # @req 7lasec
-    # @req u24rbv
-    # @req aoqdqw
-    # @req gpbb2s
     front = load_front_matter(text, "SPECIFICATION.md")
     if front.error is not None:
         raise ValueError(front.error)
     ordered: list[_Requirement] = []
     seen: set[str] = set()
     for sentence in extract_sentences(front.prose):
+        # @req gpbb2s the hash ignores the prefix
+        # @req 7lasec prefix-hash when this copy sets a prefix
+        # @req u24rbv the qualified string is the id diff reports
+        # @req aoqdqw diff text and JSON show this id
         identifier = qualify(requirement_id(sentence.normalized), front.prefix)
         if identifier in seen:
             continue

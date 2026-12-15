@@ -712,8 +712,6 @@ def test_ignoring_a_statement_reports_it_removed(
     project: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # @req ro6kkt
-    # @req ubyspn
     boilerplate = (
         "The key words MUST, SHOULD, and MAY in this document "
         "are to be interpreted as described in RFC 2119."
@@ -733,6 +731,8 @@ def test_ignoring_a_statement_reports_it_removed(
     assert payload["ok"] is True
     assert payload["summary"]["changed"] == 0
     assert payload["summary"]["added"] == 0
+    # @req ubyspn the marker skipped the boilerplate paragraph
+    # @req ro6kkt that sentence is gone, so diff reports it removed
     assert payload["summary"]["removed"] == 1
     assert payload["findings"] == [
         {

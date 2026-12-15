@@ -134,42 +134,50 @@ def _prose_blocks(lines: list[str]) -> list[_Block]:
             index += 1
             continue
         if _is_ignore_marker(line):
+            # @req jfjjf5 this check runs before the raw-HTML branch
+            # @req 52lrwc the marker line itself is not appended as prose
             skip_next = True
             index += 1
             continue
         if _is_thematic(line):
-            skip_next = False
+            skip_next = False  # @req bshm3z a break cancels a pending ignore
             index += 1
             continue
         if _is_fence(line):
-            skip_next = False  # @req t3m37k skip a fenced block
+            # @req t3m37k skip a fenced block
+            skip_next = False  # @req bshm3z a fence cancels a pending ignore
             index = _skip_fence(lines, index)
             continue
         if _FOOTNOTE.match(line):
-            skip_next = False  # @req t3m37k skip a footnote
+            # @req t3m37k skip a footnote
+            skip_next = False  # @req bshm3z a footnote cancels a pending ignore
             index = _skip_footnote(lines, index)
             continue
         if _HTML.match(line):
+            # @req bshm3z this is not an ignore marker, so a pending skip ends
+            # @req btp2zt a later paragraph after a blank line is still collected
             skip_next = False
             # @req t3m37k skip a raw HTML block through the following lines
+            # @req cumqjl the following non-blank lines are swallowed too
             index += 1
             while index < count and lines[index].strip():
                 index += 1
             continue
         if _TABLE.match(line):
-            skip_next = False
+            skip_next = False  # @req bshm3z a table cancels a pending ignore
             # @req t3m37k skip a table
             while index < count and _TABLE.match(lines[index]):
                 index += 1
             continue
         heading = _ATX.match(line)
         if heading:
-            skip_next = False
+            skip_next = False  # @req bshm3z a heading cancels a pending ignore
             # @req t3m37k a heading updates the section and is not prose
             _push_heading(stack, len(heading.group(2)), heading.group(3) or "")
             index += 1
             continue
         if line.startswith("    ") or line.startswith("\t"):
+            # @req bshm3z indented code cancels a pending ignore
             skip_next = False
             # @req t3m37k skip an indented code block
             index = _skip_indented_code(lines, index)
@@ -177,6 +185,11 @@ def _prose_blocks(lines: list[str]) -> list[_Block]:
         if _QUOTE.match(line):
             quote, start, index = _collect_quote(lines, index)
             if skip_next:
+                # @req ubyspn blanks between the marker and this quote did not cancel
+                # @req ro6kkt the quotation is not turned into a requirement
+                # @req pcgzq5 no specification location is stored for it
+                # @req phhwjb the flag clears, so only this block is skipped
+                # @req az7p5t dropping it does not record a skipped file
                 skip_next = False
                 continue
             if quote.strip():
@@ -186,12 +199,18 @@ def _prose_blocks(lines: list[str]) -> list[_Block]:
         if _LIST.match(line):
             item, start, index = _collect_list_item(lines, index)
             if skip_next:
+                # @req ubyspn blanks between the marker and this item did not cancel
+                # @req ro6kkt the list item is not turned into a requirement
+                # @req pcgzq5 no specification location is stored for it
+                # @req phhwjb the flag clears, so only this block is skipped
+                # @req az7p5t dropping it does not record a skipped file
                 skip_next = False
                 continue
             # @req bnstl4 collect this list item in document order
             blocks.append(_Block(item, start + 1, _section(stack)))
             continue
         if index + 1 < count and _is_setext(lines[index + 1]) and line.strip():
+            # @req bshm3z a setext heading cancels a pending ignore
             skip_next = False
             level = 1 if lines[index + 1].strip().startswith("=") else 2
             _push_heading(stack, level, line.strip())
@@ -199,6 +218,11 @@ def _prose_blocks(lines: list[str]) -> list[_Block]:
             continue
         paragraph, start, index = _collect_paragraph(lines, index)
         if skip_next:
+            # @req ubyspn blanks between the marker and this paragraph did not cancel
+            # @req ro6kkt the paragraph is not turned into a requirement
+            # @req pcgzq5 no specification location is stored for it
+            # @req phhwjb the flag clears, so only this block is skipped
+            # @req az7p5t dropping it does not record a skipped file
             skip_next = False
             continue
         # @req bnstl4 collect this paragraph in document order
@@ -310,12 +334,11 @@ def _section(stack: list[tuple[int, str]]) -> str:
 
 def _is_ignore_marker(line: str) -> bool:
     """Return whether ``line`` is an ignore marker."""
-    # @req jfjjf5
-    # @req pcbkoq
     trimmed = line.rstrip(" \t")
     leading = len(trimmed) - len(trimmed.lstrip(" "))
     if leading > 3:
-        return False
+        return False  # @req pcbkoq four spaces of indent is not the marker
+    # @req pcbkoq the remainder is exactly the ignore comment
     return trimmed[leading:] == _IGNORE_MARKER
 
 
@@ -338,7 +361,7 @@ def _is_thematic(line: str) -> bool:
 
 
 def _is_boundary(line: str) -> bool:
-    # @req 52lrwc
+    # @req 52lrwc an ignore marker ends the paragraph, so it stays out of the prose
     return bool(
         _is_ignore_marker(line)
         or _is_thematic(line)

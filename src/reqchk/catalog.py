@@ -345,16 +345,9 @@ def _display_path(path: Path) -> str:
 
 def _accept_front_matter(text: str, display: str, error: Console) -> FrontMatter | None:
     """Return front matter, or print the reason and stop the command."""
-    # @req mlkbir
-    # @req 25sbcn
-    # @req j2t4lm
-    # @req jkhaml
-    # @req cheyhh
-    # @req zohum4
-    # @req lszufl
-    # @req rhmxro
     front = load_front_matter(text, display)
     if front.error is not None:
+        # @req mlkbir the YAML, key, mapping, and prefix errors exit 2 from here
         error.print(front.error, highlight=False)
         return None
     return front
@@ -376,6 +369,10 @@ def _drafts(
     drafts: list[_Draft] = []
     for items in grouped.values():
         document_index, first = items[0]
+        # @req gpbb2s the hash is still taken only from the normalized sentence
+        # @req 7lasec a prefix is joined as prefix-hash
+        # @req u24rbv this string is the id list and check display
+        # @req aoqdqw the qualified id is what the report shows
         identifier = qualify(requirement_id(first.normalized), prefix)
         matched = by_id.get(identifier, [])
         source = tuple(
