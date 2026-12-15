@@ -26,8 +26,6 @@ def test_comment_and_docstring_forms_are_text_references(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # @req trdxoe
-    # @req asxnv7
     monkeypatch.chdir(FORMS)
     code, payload, error = _check(capsys)
     assert error == ""
@@ -38,6 +36,8 @@ def test_comment_and_docstring_forms_are_text_references(
     assert payload["summary"]["requirements"] == len(identifiers)
     assert payload["summary"]["with_source"] == len(identifiers)
     assert payload["summary"]["with_tests"] == len(identifiers)
+    # @req trdxoe the markers were found by searching file text
+    # @req asxnv7 that search did not depend on the language of each file
     _assert_markers_sit_on_their_lines(FORMS, identifiers, _DEFAULT)
     _assert_block_opens_before_the_marker(FORMS / "src" / "block.js", "/*", _DEFAULT)
     _assert_block_opens_before_the_marker(FORMS / "src" / "page.html", "<!--", _DEFAULT)
@@ -62,9 +62,6 @@ def test_natspec_project_uses_its_configured_marker(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # @req vtuix6
-    # @req sdsrnw
-    # @req asxnv7
     monkeypatch.chdir(NATSPEC)
     code, payload, error = _check(capsys)
     assert error == ""
@@ -73,7 +70,10 @@ def test_natspec_project_uses_its_configured_marker(
     assert payload["findings"] == []
     settings, failure = load_settings(NATSPEC, marker=None, ignore=())
     assert failure is None and settings is not None
+    # @req sdsrnw this project configures req: instead of the built-in marker
+    # @req vtuix6 its file sets req:, which this run did not override
     assert settings.marker == "req:"
+    # @req asxnv7 NatSpec comments are scanned as text, not as Solidity
     _assert_markers_sit_on_their_lines(
         NATSPEC, _identifiers(NATSPEC / "SPECIFICATION.md"), settings.marker
     )
@@ -101,9 +101,6 @@ def test_repository_check_ignores_the_sample_projects(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # @req 5gsiiv
-    # @req sybahi
-    # @req gcpwjx
     monkeypatch.chdir(ROOT)
     code, payload, _error = _check(capsys)
     assert code == 0
@@ -113,6 +110,9 @@ def test_repository_check_ignores_the_sample_projects(
         for item in payload["findings"]
         for location in item["locations"]
     ]
+    # @req gcpwjx .reqchk.toml in this directory was read
+    # @req 5gsiiv the sample projects are ignore paths
+    # @req sybahi their markers do not show up as references
     assert not any(path.startswith("tests/integration/comment_forms") for path in paths)
     assert not any(path.startswith("tests/integration/natspec") for path in paths)
 

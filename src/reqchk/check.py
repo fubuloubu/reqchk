@@ -24,14 +24,20 @@ from reqchk.extract import Sentence, extract_sentences
 from reqchk.identify import KEYWORDS, keyword_spans
 from reqchk.refs import Reference, Scan, load_settings, scan_roots
 
-_MISSING_SOURCE = "Add a source reference for this requirement, or implement it first."
+_MISSING_SOURCE = (  # @req oo34ji missing-source action
+    "Add a source reference for this requirement, or implement it first."
+)
+# @req ufmhyk missing-test action
 _MISSING_TEST = "Add a test reference for this requirement."
-_UNKNOWN = (
+_UNKNOWN = (  # @req ob2orf unknown-reference action
     "Remove this reference or correct the identifier, "
     "because it is not a live requirement."
 )
+# @req b74z3k malformed-reference action
 _MALFORMED = "Fix this reference so it contains a valid identifier."
-_DUPLICATE = "This statement appears more than once and is a single requirement."
+_DUPLICATE = (  # @req 4c5rmv duplicate-statement action
+    "This statement appears more than once and is a single requirement."
+)
 _CATEGORY_ORDER = {
     "missing-source": 0,
     "missing-test": 1,
@@ -42,6 +48,8 @@ _CATEGORY_ORDER = {
 }
 _BLOCKING = frozenset(
     {
+        # @req efha56 these five categories make req check fail
+        # @req plftsk duplicate-statement is absent, so it does not fail the run
         "missing-source",
         "missing-test",
         "unknown-reference",
@@ -81,19 +89,14 @@ def execute_check(
     stdout: TextIO | None = None,
 ) -> int:
     """Read the working tree, render the check report, and return the exit status."""
-    # @req ftrjgo
-    # @req lszufl
-    # @req rhmxro
-    # @req e7uhke
-    # @req zsjtmi
-    # @req hzae4p
-    # @req snymyl
-    # @req bjub6r
+    # @req rhmxro check only reads the spec and the trees, then prints a report
     output = console or Console(highlight=False)
     error = error_console or Console(stderr=True, highlight=False)
     sink = stdout or sys.stdout
     loaded = _read_specification(spec, error)
     if loaded is None:
+        # @req lszufl a missing, directory, or unreadable spec exits 2
+        # @req upw474 this return happens before any report is written
         return 2
     text, spec_path = loaded
     front = _accept_front_matter(text, spec_path, error)
@@ -121,6 +124,7 @@ def execute_check(
         for message in scan.errors:
             error.print(message, highlight=False)
         return 2
+    # @req ftrjgo the working-copy sentences are compared with the on-disk scan
     code, report, message = build_check_report(
         extract_sentences(front.prose),
         spec_path,
@@ -131,13 +135,15 @@ def execute_check(
         prefix=front.prefix,
     )
     if message:
-        error.print(message, highlight=False)
+        error.print(message, highlight=False)  # @req snymyl the missing id is named
     if report is None:
         return code
     if output_format == "json":
+        # @req hzae4p the report is written even when the exit status is 1
         json.dump(report_dict(report), sink, indent=2, ensure_ascii=False)
         sink.write("\n")
     else:
+        # @req hzae4p text output is written on the same path, before the return
         render_text(report, output)
     return code
 
@@ -153,33 +159,8 @@ def build_check_report(
     prefix: str | None = None,
 ) -> tuple[int, CheckReport | None, str | None]:
     """Build the check report. Return `(code, report, error message)`."""
-    # @req fq4pg4
-    # @req chskr6
-    # @req ku4qqp
-    # @req z57qxk
-    # @req b2krrm
-    # @req jgcdbb
-    # @req efha56
-    # @req auq3r7
-    # @req plftsk
-    # @req oo34ji
-    # @req ufmhyk
-    # @req ob2orf
-    # @req b74z3k
-    # @req h65rbu
-    # @req 4c5rmv
-    # @req sz7yi2
-    # @req 33dfn4
-    # @req imcp3t
-    # @req zpewr7
-    # @req keipmk
-    # @req kjpwek
-    # @req od2umy
-    # @req 4l4iej
-    # @req nqlcac
-    # @req tfdz66
-    # @req ofikzm
     if keyword is not None and keyword not in KEYWORDS:
+        # @req bjub6r the message names the value and the caller exits 2
         return 2, None, f"{keyword} is not a normative keyword."
     drafts = _drafts(sentences, spec_path, scan.references, prefix)
     live = {draft.requirement.id for draft in drafts}
@@ -190,17 +171,21 @@ def build_check_report(
     ]
     findings = _findings(drafts, selected, scan, identifier, section, keyword, live)
     unknown = identifier is not None and identifier not in live
-    # @req e7uhke
-    # @req zsjtmi
-    # @req plftsk
+    # @req e7uhke a blocking finding, or an unknown id, sets the exit to 1
+    # @req zsjtmi otherwise the exit is 0, including a non-blocking duplicate
     code = 1 if unknown or any(item.category in _BLOCKING for item in findings) else 0
+    # @req snymyl the message names the identifier; the report below is still built
     message = f"{identifier} is not a live requirement." if unknown else None
     report = CheckReport(
         command="check",
-        ok=code == 0,
-        requirements_count=len(selected),
-        with_source=sum(1 for draft in selected if draft.requirement.source_references),
-        with_tests=sum(1 for draft in selected if draft.requirement.test_references),
+        ok=code == 0,  # @req ofikzm ok is false whenever this exit status is not 0
+        requirements_count=len(selected),  # @req kjpwek selected live requirements
+        with_source=sum(  # @req od2umy how many of those have a source reference
+            1 for draft in selected if draft.requirement.source_references
+        ),
+        with_tests=sum(  # @req 4l4iej how many of those have a test reference
+            1 for draft in selected if draft.requirement.test_references
+        ),
         skipped_files=len(scan.skipped),
         skipped_file_paths=tuple(scan.skipped),
         findings=tuple(findings),
@@ -210,24 +195,16 @@ def build_check_report(
 
 def report_dict(report: CheckReport) -> dict[str, Any]:
     """Return the JSON object for a check report."""
-    # @req tfdz66
-    # @req nqlcac
-    # @req kjpwek
-    # @req od2umy
-    # @req 4l4iej
-    # @req yw3o74
-    # @req mg2ciy
-    # @req zwhxb2
-    # @req 6kaukn
-    # @req fe3pvy
     counts = _category_counts(report.findings)
     return {
-        "command": report.command,
+        "command": report.command,  # @req zwhxb2 check's command field is "check"
         "ok": report.ok,
         "summary": {
+            # @req tfdz66 the summary carries every check counter, including skips
             "requirements": report.requirements_count,
             "with_source": report.with_source,
             "with_tests": report.with_tests,
+            # @req nqlcac each category counter is the number of findings of that kind
             "missing_source": counts["missing-source"],
             "missing_test": counts["missing-test"],
             "unknown_reference": counts["unknown-reference"],
@@ -237,20 +214,17 @@ def report_dict(report: CheckReport) -> dict[str, Any]:
             "skipped_files": report.skipped_files,
         },
         "skipped_file_paths": list(report.skipped_file_paths),
+        # @req 6kaukn the check object includes findings
         "findings": [_finding_dict(item) for item in report.findings],
     }
 
 
 def render_text(report: CheckReport, console: Console | None = None) -> None:
     """Print findings anchored to a file and line, then the summary."""
-    # @req yw3o74
-    # @req 6fivor
-    # @req hzae4p
-    # @req 3wjfe2
-    # @req 3y3kcg
-    # @req h7pii6
     output = console or Console(highlight=False)
     previous_path: str | None = None
+    # @req 3wjfe2 findings are ordered by the first location's path and line
+    # @req 6fivor one block per finding, then the summary after the loop
     for finding in sorted(report.findings, key=_finding_order):
         path = _anchor_path(finding)
         if previous_path is not None and path != previous_path:
@@ -269,18 +243,15 @@ def _selected(
     keyword: str | None,
 ) -> bool:
     """Return whether a live requirement passes every set filter."""
-    # @req sz7yi2
-    # @req 33dfn4
-    # @req imcp3t
-    # @req zpewr7
-    # @req keipmk
     if identifier is not None and requirement.id != identifier:
-        return False
+        return False  # @req imcp3t a positional id drops every other requirement
     if section is not None and not _section_matches(requirement.section, section):
-        return False
+        return False  # @req sz7yi2 the section filter uses the recorded section
     if keyword is not None and keyword not in requirement.keywords:
+        # @req 33dfn4 TEXT must be one of the recorded keywords
+        # @req keipmk the comparison keeps the keyword's case
         return False
-    return True
+    return True  # @req zpewr7 every filter that was set has passed
 
 
 def _findings(
@@ -296,14 +267,18 @@ def _findings(
     for draft in sorted(selected, key=lambda item: item.document_index):
         requirement = draft.requirement
         if not requirement.source_references:
+            # @req fq4pg4 one missing-source finding per uncovered requirement
             findings.append(
                 _requirement_finding(requirement, "missing-source", _MISSING_SOURCE)
             )
         if not requirement.test_references:
+            # @req chskr6 one missing-test finding per requirement with no test
             findings.append(
                 _requirement_finding(requirement, "missing-test", _MISSING_TEST)
             )
         if len(requirement.locations) > 1:
+            # @req jgcdbb one duplicate-statement finding per repeated statement
+            # @req auq3r7 the finding is reported even though it is not blocking
             findings.append(
                 _requirement_finding(requirement, "duplicate-statement", _DUPLICATE)
             )
@@ -323,13 +298,13 @@ def _findings(
         ordered = sorted(grouped, key=lambda item: positions[id(item)])
         findings.append(
             Finding(
-                category="collision",
+                category="collision",  # @req b2krrm one collision finding per shared id
                 id=draft.requirement.id,
                 statement="\n".join(item.statement for item in ordered),
                 locations=tuple(
                     location for item in ordered for location in item.locations
                 ),
-                action=COLLISION_ACTION,
+                action=COLLISION_ACTION,  # @req h65rbu the reword action
             )
         )
     if section is None and keyword is None:
@@ -337,7 +312,8 @@ def _findings(
             if reference.requirement_id in live:
                 continue
             if identifier is not None and reference.requirement_id != identifier:
-                continue
+                continue  # @req imcp3t an id filter drops other unknown references
+            # @req ku4qqp one unknown-reference finding per citation of a dead id
             findings.append(
                 _reference_finding(reference, "unknown-reference", _UNKNOWN)
             )
@@ -345,9 +321,10 @@ def _findings(
             for malformed in scan.malformed:
                 findings.append(
                     Finding(
+                        # @req z57qxk one finding per malformed marker
                         category="malformed-reference",
-                        id=None,
-                        statement=None,
+                        id=None,  # @req 4cm3tr a malformed reference has no identifier
+                        statement=None,  # @req 6ngnap and no statement text
                         locations=(
                             Location(malformed.role, malformed.path, malformed.line),
                         ),
@@ -370,7 +347,7 @@ def _requirement_finding(
 
 
 def _reference_finding(reference: Reference, category: str, action: str) -> Finding:
-    # @req 7ff2kc
+    # @req 7ff2kc the location role is the scan role, source or test
     return Finding(
         category=category,
         id=reference.requirement_id,
@@ -399,7 +376,7 @@ def _summary_line(report: CheckReport) -> Text:
 
     Styles mark the outcome and leave the words unchanged.
     """
-    # @req h7pii6
+    # @req h7pii6 color styles the same words; the characters stay put
     counts = _category_counts(report.findings)
     ok = "true" if report.ok else "false"
     fields = (
@@ -425,7 +402,7 @@ def _summary_line(report: CheckReport) -> Text:
 
 def _finding_order(finding: Finding) -> tuple[str, int, int, str]:
     """Sort findings by the file and line a person would open."""
-    # @req 3wjfe2
+    # @req 3wjfe2 path, then line, is the order the text display uses
     if not finding.locations:
         return ("", 0, _CATEGORY_ORDER.get(finding.category, 99), finding.id or "")
     first = finding.locations[0]
@@ -445,14 +422,11 @@ def _anchor_path(finding: Finding) -> str:
 
 def _finding_renderable(finding: Finding, width: int) -> Text:
     """Render one finding as a path, a line, and the indented detail."""
-    # @req 3wjfe2
-    # @req 3y3kcg
-    # @req mirk2w
-    # @req yw3o74
-    # @req h7pii6
     header = Text()
     if finding.locations:
         first = finding.locations[0]
+        # @req 3wjfe2 the first line is path:line: category and the id when present
+        # @req h7pii6 the styles color that line and do not add or drop characters
         header.append(f"{first.path}:{first.line}:", style="bold cyan")
         header.append(" ")
     accent = "bold yellow" if finding.category not in _BLOCKING else "bold red"
@@ -463,8 +437,10 @@ def _finding_renderable(finding: Finding, width: int) -> Text:
     rendered = _hanging_indent(_wrap_text(header, max(width, 1)))
     detail = Text()
     if finding.statement:
+        # @req yw3o74 the statement is included when the finding has one
         detail.append_text(_statement_text(finding.statement))
     for location in finding.locations[1:]:
+        # @req 3y3kcg later locations are indented under the first line
         if detail.plain:
             detail.append("\n")
         detail.append(location.role, style="dim")
@@ -472,10 +448,11 @@ def _finding_renderable(finding: Finding, width: int) -> Text:
         detail.append(f"{location.path}:{location.line}", style="cyan")
     if detail.plain:
         detail.append("\n")
-    detail.append(finding.action)
+    detail.append(finding.action)  # @req yw3o74 the action closes the finding
     if detail.plain:
         wrapped = _wrap_text(detail, max(width - 2, 1))
         rendered.append("\n")
+        # @req 3y3kcg the statement, later locations, and action stay indented
         rendered.append_text(_prefix_lines(wrapped))
     return rendered
 
@@ -545,19 +522,15 @@ def _prefix_lines(content: Text, prefix: str = "  ", first: str | None = None) -
 
 def _statement_text(statement: str) -> Text:
     """Render a statement with each recorded normative keyword in bold."""
-    # @req mirk2w
     text = Text(statement)
     for start, end in keyword_spans(statement):
-        text.stylize("bold", start, end)
+        text.stylize("bold", start, end)  # @req mirk2w bold on each keyword span
     return text
 
 
 def _finding_dict(finding: Finding) -> dict[str, Any]:
-    # @req mg2ciy
-    # @req 7ff2kc
-    # @req fe3pvy
-    # @req 4cm3tr
-    # @req 6ngnap
+    # @req fe3pvy category, id, statement, locations, and action
+    # @req yw3o74 the same fields, with nulls where the text finding has nothing
     return {
         "category": finding.category,
         "id": finding.id,
@@ -568,4 +541,6 @@ def _finding_dict(finding: Finding) -> dict[str, Any]:
 
 
 def _location_dict(location: Location) -> dict[str, Any]:
+    # @req mg2ciy role, path, and line
+    # @req 7ff2kc role is spec, source, or test, as recorded on the location
     return {"role": location.role, "path": location.path, "line": location.line}

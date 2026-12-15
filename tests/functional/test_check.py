@@ -56,27 +56,6 @@ def _payload(report):
 
 
 def test_gaps_unknown_references_and_malformed_markers() -> None:
-    # @req ftrjgo
-    # @req fq4pg4
-    # @req chskr6
-    # @req ku4qqp
-    # @req z57qxk
-    # @req yw3o74
-    # @req mg2ciy
-    # @req 7ff2kc
-    # @req fe3pvy
-    # @req 4cm3tr
-    # @req 6ngnap
-    # @req 6kaukn
-    # @req oo34ji
-    # @req ufmhyk
-    # @req ob2orf
-    # @req b74z3k
-    # @req e7uhke
-    # @req hzae4p
-    # @req ofikzm
-    # @req tfdz66
-    # @req nqlcac
     text = "The widget MUST be red.\n"
     identifier = requirement_id("The widget MUST be red.")
     references = [
@@ -88,18 +67,26 @@ def test_gaps_unknown_references_and_malformed_markers() -> None:
         Malformed("source", "src/bad.py", 3),
         Malformed("test", "tests/bad.py", 5),
     ]
+    # @req ftrjgo the sentence from the spec text is checked against the scan
     code, report, message = build_check_report(
         extract_sentences(text),
         "SPECIFICATION.md",
         _scan(references, malformed, ["src/skip.py"]),
     )
     assert message is None
+    # @req e7uhke blocking findings exit 1
     assert code == 1
+    # @req hzae4p the report is still produced
     assert report is not None
     payload = _payload(report)
     assert payload["command"] == "check"
+    # @req ofikzm ok is false when the exit status is 1
     assert payload["ok"] is False
     categories = [item["category"] for item in payload["findings"]]
+    # @req fq4pg4 one missing-source finding
+    # @req chskr6 one missing-test finding
+    # @req ku4qqp one unknown-reference finding per dead citation
+    # @req z57qxk one malformed-reference finding per bad marker
     assert categories == [
         "missing-source",
         "missing-test",
@@ -110,15 +97,20 @@ def test_gaps_unknown_references_and_malformed_markers() -> None:
         "malformed-reference",
     ]
     missing_source = payload["findings"][0]
+    # @req yw3o74 the finding has an id, a statement, a location, and an action
+    # @req fe3pvy those fields are the JSON object
     assert missing_source["id"] == identifier
     assert missing_source["statement"] == "The widget MUST be red."
+    # @req mg2ciy the location has role, path, and line
+    # @req 7ff2kc the role is spec
     assert missing_source["locations"] == [
         {"role": "spec", "path": "SPECIFICATION.md", "line": 1}
     ]
     assert (
         missing_source["action"]
         == "Add a source reference for this requirement, or implement it first."
-    )
+    )  # @req oo34ji missing-source action text
+    # @req ufmhyk the missing-test action
     assert (
         payload["findings"][1]["action"] == "Add a test reference for this requirement."
     )
@@ -128,12 +120,15 @@ def test_gaps_unknown_references_and_malformed_markers() -> None:
     assert unknown["locations"] == [
         {"role": "source", "path": "src/gone.py", "line": 2}
     ]
+    # @req ob2orf the unknown-reference action names the dead identifier
     assert unknown["action"] == (
         "Remove this reference or correct the identifier, "
         "because it is not a live requirement."
     )
     malformed_finding = payload["findings"][5]
+    # @req 4cm3tr a malformed reference has a null id
     assert malformed_finding["id"] is None
+    # @req 6ngnap and a null statement
     assert malformed_finding["statement"] is None
     assert malformed_finding["locations"] == [
         {"role": "source", "path": "src/bad.py", "line": 3}
@@ -141,9 +136,11 @@ def test_gaps_unknown_references_and_malformed_markers() -> None:
     assert (
         malformed_finding["action"]
         == "Fix this reference so it contains a valid identifier."
-    )
+    )  # @req b74z3k malformed-reference action text
     summary = payload["summary"]
+    # @req tfdz66 the summary has every check counter
     assert summary["requirements"] == 1
+    # @req nqlcac each counter matches the findings above
     assert summary["missing_source"] == 1
     assert summary["missing_test"] == 1
     assert summary["unknown_reference"] == 3
@@ -151,18 +148,11 @@ def test_gaps_unknown_references_and_malformed_markers() -> None:
     assert summary["collision"] == 0
     assert summary["duplicate_statement"] == 0
     assert summary["skipped_files"] == 1
+    # @req 6kaukn findings were present on the object loaded above
     assert payload["skipped_file_paths"] == ["src/skip.py"]
 
 
 def test_duplicate_is_reported_and_is_not_blocking() -> None:
-    # @req jgcdbb
-    # @req auq3r7
-    # @req plftsk
-    # @req 4c5rmv
-    # @req zsjtmi
-    # @req kjpwek
-    # @req od2umy
-    # @req 4l4iej
     text = "The widget MUST be red.\n\nThe widget MUST be red.\n"
     identifier = requirement_id("The widget MUST be red.")
     references = [
@@ -170,16 +160,23 @@ def test_duplicate_is_reported_and_is_not_blocking() -> None:
         Reference("test", "tests/test_widget.py", 1, identifier),
     ]
     code, payload = _report(text, references)
+    # @req plftsk the duplicate does not fail the run
+    # @req zsjtmi no blocking finding, so the exit is 0
     assert code == 0
     assert payload["ok"] is True
+    # @req jgcdbb the repeated sentence is reported
+    # @req auq3r7 the finding is present even though the exit is 0
     assert [item["category"] for item in payload["findings"]] == ["duplicate-statement"]
     finding = payload["findings"][0]
     assert finding["id"] == identifier
     assert (
         finding["action"]
         == "This statement appears more than once and is a single requirement."
-    )
+    )  # @req 4c5rmv duplicate-statement action text
     assert [place["line"] for place in finding["locations"]] == [1, 3]
+    # @req kjpwek requirements counts the selected requirement
+    # @req od2umy with_source counts the one that has a source reference
+    # @req 4l4iej with_tests counts the one that has a test reference
     assert payload["summary"] == {
         "requirements": 1,
         "with_source": 1,
@@ -195,17 +192,16 @@ def test_duplicate_is_reported_and_is_not_blocking() -> None:
 
 
 def test_collision_is_blocking(monkeypatch) -> None:
-    # @req b2krrm
-    # @req efha56
-    # @req h65rbu
     def collided(text: str) -> str:
         return "aaaaaa"
 
     monkeypatch.setattr("reqchk.catalog.requirement_id", collided)
     code, payload = _report("The alpha tool MUST exist.\n\nThe beta tool MUST exist.\n")
+    # @req efha56 a collision is blocking, so the exit is 1
     assert code == 1
     assert payload["ok"] is False
     collision = payload["findings"][-1]
+    # @req b2krrm one collision finding for the shared identifier
     assert collision["category"] == "collision"
     assert collision["id"] == "aaaaaa"
     assert (
@@ -215,21 +211,12 @@ def test_collision_is_blocking(monkeypatch) -> None:
     assert (
         collision["action"]
         == "Reword one of these statements so each requirement has its own identifier."
-    )
+    )  # @req h65rbu collision action text
     assert payload["summary"]["collision"] == 1
     assert payload["summary"]["missing_source"] == 2
 
 
 def test_section_and_keyword_filters() -> None:
-    # @req sz7yi2
-    # @req 33dfn4
-    # @req imcp3t
-    # @req zpewr7
-    # @req keipmk
-    # @req bjub6r
-    # @req kjpwek
-    # @req od2umy
-    # @req 4l4iej
     text = """
 # Requirements
 
@@ -277,10 +264,14 @@ The tool SHOULD explain the gap.
         return code, _payload(report)
 
     code, commands = run(section="Commands")
+    # @req sz7yi2 Commands keeps only that section, whose requirement is covered
     assert code == 0
     assert commands["findings"] == []
+    # @req kjpwek requirements counts the one selected requirement
     assert commands["summary"]["requirements"] == 1
+    # @req od2umy that requirement has a source reference
     assert commands["summary"]["with_source"] == 1
+    # @req 4l4iej and a test reference
     assert commands["summary"]["with_tests"] == 1
     assert commands["summary"]["unknown_reference"] == 0
     assert commands["summary"]["malformed_reference"] == 0
@@ -299,10 +290,12 @@ The tool SHOULD explain the gap.
     ]
 
     code, empty = run(section="commands")
+    # @req keipmk commands does not match Commands
     assert code == 0
     assert empty["summary"]["requirements"] == 0
 
     code, must = run(keyword="MUST")
+    # @req 33dfn4 MUST keeps the requirement that records MUST
     assert code == 0
     assert must["summary"]["requirements"] == 1
     code, must_not_only = run(keyword="MUST NOT")
@@ -317,6 +310,8 @@ The tool SHOULD explain the gap.
         keyword="SHOULD",
         identifier=requirement_id(should.normalized),
     )
+    # @req zpewr7 section, keyword, and identifier all have to match
+    # @req imcp3t the positional id drops the other Reports sentence
     assert code == 1
     assert [item["category"] for item in narrowed["findings"]] == ["missing-test"]
     assert narrowed["summary"]["requirements"] == 1
@@ -335,16 +330,13 @@ The tool SHOULD explain the gap.
         keyword="must",
         identifier="not-live",
     )
+    # @req bjub6r must is named and the call exits 2 with no report
     assert rejected == 2
     assert report is None
     assert message == "must is not a normative keyword."
 
 
 def test_unknown_identifier_still_writes_the_report() -> None:
-    # @req snymyl
-    # @req imcp3t
-    # @req hzae4p
-    # @req zsjtmi
     text = "The tool MUST run.\n"
     code, report, message = build_check_report(
         extract_sentences(text),
@@ -352,11 +344,15 @@ def test_unknown_identifier_still_writes_the_report() -> None:
         _scan([Reference("source", "src/old.py", 4, "aaaaaa")]),
         identifier="aaaaaa",
     )
+    # @req zsjtmi an identifier that is not live exits 1 even with no blocking gap
     assert code == 1
+    # @req snymyl the message names aaaaaa
     assert message == "aaaaaa is not a live requirement."
+    # @req hzae4p the report is still built
     assert report is not None
     payload = _payload(report)
     assert payload["ok"] is False
+    # @req imcp3t only the unknown reference for aaaaaa is reported
     assert [item["category"] for item in payload["findings"]] == ["unknown-reference"]
     assert payload["summary"]["requirements"] == 0
 
@@ -373,12 +369,6 @@ def test_unknown_identifier_still_writes_the_report() -> None:
 
 
 def test_text_report_anchors_findings_to_files_then_the_summary() -> None:
-    # @req yw3o74
-    # @req 6fivor
-    # @req 3wjfe2
-    # @req 3y3kcg
-    # @req mirk2w
-    # @req zwhxb2
     text = "The widget MUST be red.\n"
     code, report, message = build_check_report(
         extract_sentences(text),
@@ -387,6 +377,7 @@ def test_text_report_anchors_findings_to_files_then_the_summary() -> None:
     )
     assert code == 1 and message is None and report is not None
     statement = _statement_text("The widget MUST be red.")
+    # @req mirk2w MUST in the statement is bold
     assert any(
         span.style == "bold" or str(span.style) == "bold" for span in statement.spans
     )
@@ -397,7 +388,11 @@ def test_text_report_anchors_findings_to_files_then_the_summary() -> None:
     source_at = rendered.index("SPECIFICATION.md:1: missing-source")
     test_at = rendered.index("SPECIFICATION.md:1: missing-test")
     unknown_at = rendered.index("src/old.py:4: unknown-reference aaaaaa")
+    # @req 3wjfe2 each finding opens with path:line: category, in that order
+    # @req zwhxb2 the rendered command is check, seen in the summary below
     assert source_at < test_at < unknown_at
+    # @req 3y3kcg the statement is indented under the first line
+    # @req yw3o74 the statement and the action are both in the block
     assert "\n  The widget MUST be red." in rendered
     assert "\n  spec SPECIFICATION.md:1" not in rendered
     assert "\n  source src/old.py:4" not in rendered
@@ -407,12 +402,12 @@ def test_text_report_anchors_findings_to_files_then_the_summary() -> None:
         "\n  Add a source reference for this requirement, or implement it first."
         in rendered
     )
+    # @req 6fivor the summary follows the finding blocks
     assert "check  ok=false" in rendered
     assert rendered.strip().endswith("skipped_files=0")
 
 
 def test_color_does_not_change_check_report_characters() -> None:
-    # @req h7pii6
     text = "The widget MUST be red.\n"
     code, report, message = build_check_report(
         extract_sentences(text),
@@ -425,6 +420,7 @@ def test_color_does_not_change_check_report_characters() -> None:
     assert code == 1 and message is None and report is not None
     plain = _capture(report, force=False)
     colored = _capture(report, force=True)
+    # @req h7pii6 forcing color does not change the characters
     assert plain == colored
     assert "\x1b[" not in plain
     assert _capture(report, force=False, width=40) == _capture(
@@ -582,11 +578,6 @@ def _assert_styled(text: Text, needle: str, style: str, start: int = 0) -> None:
 def test_execute_check_reads_the_working_copy_and_leaves_files_unchanged(
     project: Path,
 ) -> None:
-    # @req ftrjgo
-    # @req rhmxro
-    # @req lszufl
-    # @req zsjtmi
-    # @req zwhxb2
     spec = project / "SPECIFICATION.md"
     spec.write_text("The widget MUST be red.\n", encoding="utf-8")
     identifier = requirement_id("The widget MUST be red.")
@@ -613,11 +604,15 @@ def test_execute_check_reads_the_working_copy_and_leaves_files_unchanged(
         identifier=None,
         stdout=output.open("w", encoding="utf-8"),
     )
+    # @req zsjtmi a covered requirement with no blocking finding exits 0
     assert code == 0
+    # @req rhmxro the spec, source, and test bytes are unchanged
     assert {path: path.read_bytes() for path in before} == before
     payload = json.loads(output.read_text(encoding="utf-8"))
+    # @req zwhxb2 command is check
     assert payload["command"] == "check"
     assert payload["ok"] is True
+    # @req ftrjgo the on-disk source and test citations were compared
     assert payload["summary"]["with_source"] == 1
     assert payload["summary"]["with_tests"] == 1
     assert payload["findings"] == []
@@ -630,4 +625,5 @@ def test_execute_check_reads_the_working_copy_and_leaves_files_unchanged(
         identifier=None,
         stdout=output.open("w", encoding="utf-8"),
     )
+    # @req lszufl a missing specification exits 2
     assert missing == 2
