@@ -12,6 +12,8 @@ Each requirement is one sentence that uses RFC 2119 wording. Its identifier is d
 
 The tool records those citations. It tells you where a requirement is referenced, where a reference is missing, and where a reference names an identifier the specification no longer contains. Judging whether the cited code actually satisfies the sentence stays with the reader.
 
+Each `@req` marker and the note after it is a small claim: this code is where and how that requirement is met. The note records the implementer's reasoning next to the code. A reviewer walks from the sentence to that line and can contest the claim when the code does something else. `req check` proves the citation is present and names a live requirement. Whether the claim is true is a reviewer's judgment, and a note on the line that does the work makes that judgment fast. Two citations in this repository sat in the wrong place until they were moved: the command name `req` was attached to the module entry point, and the sentence-boundary rules were attached to the function that calls the splitter.
+
 A normal edit loop is:
 
 1. Change the specification.
@@ -198,10 +200,10 @@ A project can hand the specification to an agent and keep the normative sentence
 ```text
 Implement the behavior named by each requirement sentence. Add a test that fails if that behavior is removed, and cite that requirement's identifier from the implementing code and from the test. Leave the specification unchanged. If a sentence cannot be implemented, or it conflicts with another sentence, stop, quote the sentences, and wait for approval before changing any wording. `req check` passes when those citations are present and name live requirements. Keep working until prek passes.
 
-Put each @req reference on the narrowest line or block that achieves the requirement, not in a stack of bare identifiers at the top of a function, unless the whole function is the implementation. Prefer a trailing end-of-line comment when one line achieves it. Add a short note that says how that spot meets the requirement, and give each requirement its own note when one line covers several. In tests, put the reference on the assertion or the setup that proves the behavior.
+Document where and how each requirement is met so a reviewer can check the work. A passing `req check` only shows that the citations exist. The goal is an accurate trail a reviewer can contest. Put each @req reference on the narrowest line or block that achieves the requirement, not in a stack of bare identifiers at the top of a function, unless the whole function is the implementation. Prefer a trailing end-of-line comment when one line achieves it. The note states the mechanism, what this code does that satisfies the sentence. A restatement of the sentence is not a note. Give each requirement its own note when one line covers several. In tests, put the reference on the assertion or the setup that proves the behavior. If no single spot clearly meets a requirement, say so in the pull request description rather than attaching the citation somewhere vague.
 ```
 
-A reference is how a reviewer gets from a requirement to the line that meets it. This is the shape to avoid, and the shape to write:
+A reference records where and how a requirement is met, so a reviewer can contest the claim. The note states the mechanism. This is the shape to avoid, and the shape to write:
 
 ```python
 # Bad
