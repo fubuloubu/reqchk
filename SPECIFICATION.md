@@ -358,11 +358,11 @@ The status MUST be `missing-both` when the identifier has no source reference an
 
 `req check` MUST report one `duplicate-statement` finding for each normalized statement that occurs at more than one place in the specification.
 
-`missing-source`, `missing-test`, `unknown-reference`, `malformed-reference`, and `collision` MUST be blocking findings.
+`missing-source`, `missing-test`, `unknown-reference`, `malformed-reference`, `collision`, and `duplicate-statement` MUST be blocking findings.
 
 `duplicate-statement` MUST be reported.
 
-`duplicate-statement` MUST NOT be a blocking finding.
+`duplicate-statement` MUST be a blocking finding.
 
 Each check finding MUST include its category, the identifier when one exists, the statement text when a statement exists, every relevant location, and one action.
 
@@ -386,7 +386,7 @@ The action for `malformed-reference` MUST be `Fix this reference so it contains 
 
 The action for `collision` MUST be `Reword one of these statements so each requirement has its own identifier.`
 
-The action for `duplicate-statement` MUST be `This statement appears more than once and is a single requirement.`
+The action for `duplicate-statement` MUST be `Make each copy of this statement more specific, or remove the extra copy.`
 
 The `check` summary MUST include `requirements`, `with_source`, `with_tests`, `missing_source`, `missing_test`, `unknown_reference`, `malformed_reference`, `collision`, `duplicate_statement`, and `skipped_files`.
 

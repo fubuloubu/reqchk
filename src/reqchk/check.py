@@ -35,8 +35,8 @@ _UNKNOWN = (  # @req ob2orf unknown-reference action
 )
 # @req b74z3k malformed-reference action
 _MALFORMED = "Fix this reference so it contains a valid identifier."
-_DUPLICATE = (  # @req 4c5rmv duplicate-statement action
-    "This statement appears more than once and is a single requirement."
+_DUPLICATE = (  # @req uypdo6 duplicate-statement action
+    "Make each copy of this statement more specific, or remove the extra copy."
 )
 _CATEGORY_ORDER = {
     "missing-source": 0,
@@ -48,13 +48,13 @@ _CATEGORY_ORDER = {
 }
 _BLOCKING = frozenset(
     {
-        # @req efha56 these five categories make req check fail
-        # @req plftsk duplicate-statement is absent, so it does not fail the run
+        # @req kqpizm every check category makes req check fail, this one included
         "missing-source",
         "missing-test",
         "unknown-reference",
         "malformed-reference",
         "collision",
+        "duplicate-statement",  # @req 4whcmc a repeated statement now fails the run
     }
 )
 
@@ -172,7 +172,7 @@ def build_check_report(
     findings = _findings(drafts, selected, scan, identifier, section, keyword, live)
     unknown = identifier is not None and identifier not in live
     # @req e7uhke a blocking finding, or an unknown id, sets the exit to 1
-    # @req zsjtmi otherwise the exit is 0, including a non-blocking duplicate
+    # @req zsjtmi otherwise the exit is 0; a repeated statement is blocking now
     code = 1 if unknown or any(item.category in _BLOCKING for item in findings) else 0
     # @req snymyl the message names the identifier; the report below is still built
     message = f"{identifier} is not a live requirement." if unknown else None
@@ -278,7 +278,7 @@ def _findings(
             )
         if len(requirement.locations) > 1:
             # @req jgcdbb one duplicate-statement finding per repeated statement
-            # @req auq3r7 the finding is reported even though it is not blocking
+            # @req auq3r7 the finding lists every location of the repeated statement
             findings.append(
                 _requirement_finding(requirement, "duplicate-statement", _DUPLICATE)
             )
@@ -388,7 +388,11 @@ def _summary_line(report: CheckReport) -> Text:
         ("unknown_reference", counts["unknown-reference"], "bold red"),
         ("malformed_reference", counts["malformed-reference"], "bold red"),
         ("collision", counts["collision"], "bold red"),
-        ("duplicate_statement", counts["duplicate-statement"], "bold yellow"),
+        (
+            "duplicate_statement",
+            counts["duplicate-statement"],
+            "bold red",
+        ),  # @req 4whcmc blocking, so red
         ("skipped_files", report.skipped_files, None),
     )
     line = Text()

@@ -152,7 +152,7 @@ def test_gaps_unknown_references_and_malformed_markers() -> None:
     assert payload["skipped_file_paths"] == ["src/skip.py"]
 
 
-def test_duplicate_is_reported_and_is_not_blocking() -> None:
+def test_duplicate_is_reported_and_is_blocking() -> None:
     text = "The widget MUST be red.\n\nThe widget MUST be red.\n"
     identifier = requirement_id("The widget MUST be red.")
     references = [
@@ -160,19 +160,18 @@ def test_duplicate_is_reported_and_is_not_blocking() -> None:
         Reference("test", "tests/test_widget.py", 1, identifier),
     ]
     code, payload = _report(text, references)
-    # @req plftsk the duplicate does not fail the run
-    # @req zsjtmi no blocking finding, so the exit is 0
-    assert code == 0
-    assert payload["ok"] is True
+    # @req 4whcmc the duplicate is a blocking finding, so the run fails
+    assert code == 1
+    assert payload["ok"] is False
     # @req jgcdbb the repeated sentence is reported
-    # @req auq3r7 the finding is present even though the exit is 0
+    # @req auq3r7 the finding lists every location of the repeated statement
     assert [item["category"] for item in payload["findings"]] == ["duplicate-statement"]
     finding = payload["findings"][0]
     assert finding["id"] == identifier
     assert (
         finding["action"]
-        == "This statement appears more than once and is a single requirement."
-    )  # @req 4c5rmv duplicate-statement action text
+        == "Make each copy of this statement more specific, or remove the extra copy."
+    )  # @req uypdo6 duplicate-statement action text
     assert [place["line"] for place in finding["locations"]] == [1, 3]
     # @req kjpwek requirements counts the selected requirement
     # @req od2umy with_source counts the one that has a source reference
@@ -197,7 +196,7 @@ def test_collision_is_blocking(monkeypatch) -> None:
 
     monkeypatch.setattr("reqchk.catalog.requirement_id", collided)
     code, payload = _report("The alpha tool MUST exist.\n\nThe beta tool MUST exist.\n")
-    # @req efha56 a collision is blocking, so the exit is 1
+    # @req kqpizm a collision is blocking, so the exit is 1
     assert code == 1
     assert payload["ok"] is False
     collision = payload["findings"][-1]
@@ -503,7 +502,7 @@ def test_color_does_not_change_check_report_characters() -> None:
         item for item in dup_report.findings if item.category == "duplicate-statement"
     )
     duplicate_view = _finding_renderable(duplicate, 200)
-    _assert_styled(duplicate_view, "duplicate-statement", "bold yellow")
+    _assert_styled(duplicate_view, "duplicate-statement", "bold red")
     later = duplicate.locations[1]
     later_at = duplicate_view.plain.index(f"\n  {later.role} ")
     _assert_styled(duplicate_view, later.role, "dim", later_at + 3)
@@ -514,7 +513,7 @@ def test_color_does_not_change_check_report_characters() -> None:
         )
         == 1
     )
-    assert ("bold yellow", "1") in _pieces(_summary_line(dup_report))
+    assert ("bold red", "1") in _pieces(_summary_line(dup_report))
 
 
 def _capture(report, force: bool, width: int = 80, styles: bool = False) -> str:
