@@ -22,14 +22,11 @@ jobs:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - run: uv run --group docs zensical build --clean
       # Zensical has no post-build hook yet, so req anchor runs as its own step.
       - name: Anchor requirements
-        run: |
-          uv run req anchor site --page SPECIFICATION/index.html --format json > anchor.json
-          jq '{ok, requirements, anchored, unlocated}' anchor.json
-          jq -e '.ok' anchor.json > /dev/null
+        run: uv run req anchor site --page SPECIFICATION/index.html
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:

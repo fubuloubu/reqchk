@@ -204,7 +204,7 @@ req anchor site --page SPECIFICATION/index.html
 
 [Zensical](https://zensical.org) has no post-build plugin hook yet, so the command runs as a second step after the build. Once Zensical supports post-build hooks, the same code can become a plugin. Nothing in `req anchor` is specific to Zensical. It reads any directory of HTML pages. Without `--page`, it reads every `.html` file under that directory.
 
-A sentence is matched by its visible text, so code, links, and emphasis inside it are fine. A sentence that starts or ends inside an element is widened to that whole element, so the markup stays nested. Headings, code blocks, tables, navigation, scripts, and styles are skipped. A requirement that cannot be found produces a warning on standard error and does not change the exit status. `--format json` reports `ok` as false and lists those requirements under `unlocated`, so a docs build can use it as a gate. Running the command again leaves the pages unchanged.
+A sentence is matched by its visible text, so code, links, and emphasis inside it are fine. A sentence that starts or ends inside an element is widened to that whole element, so the markup stays nested. Headings, code blocks, tables, navigation, scripts, and styles are skipped. A requirement that cannot be found is listed on standard error, and the command exits 1, so a docs build fails when the generated text no longer matches a requirement. The pages it did anchor are still written, and `--format json` reports `ok` as false and lists those requirements under `unlocated`. Running the command again leaves the pages unchanged.
 
 By default, each anchored page gets one small `<style>` element that highlights the target sentence with `:target`. It uses the Material theme's mark color when the theme defines one. Pass `--no-style` and add the rule to the theme's extra CSS instead:
 
@@ -268,6 +268,6 @@ uv run --group docs zensical build --clean
 uv run req anchor site --page SPECIFICATION/index.html
 ```
 
-The Docs workflow runs those two commands on pull requests and on pushes to `main`. It fails when a requirement cannot be anchored, and it deploys the site to GitHub Pages from `main`. Pages has to be set to deploy from GitHub Actions in the repository settings.
+The Docs workflow runs those two commands on pull requests and on pushes to `main`. It fails when `req anchor` exits 1 because a requirement cannot be anchored, and it deploys the site to GitHub Pages from `main`. Pages has to be set to deploy from GitHub Actions in the repository settings.
 
 GitHub Actions runs the ruff, mdformat, ty, `req check`, and pytest commands on push and pull request. Pull request titles are checked as conventional commits, including the ` (#<number>)` suffix added on a squash merge, with a 72-character header limit. Publishing a GitHub release builds the package and publishes it to PyPI with trusted publishing. The trusted publisher has to name this repository and the workflow file `publish.yaml`. The published version is the git tag of that release, so a tag `v0.2.0` publishes version 0.2.0.

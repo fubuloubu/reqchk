@@ -530,4 +530,6 @@ def execute_anchor(
         output.print(
             f"{len(found)} of {len(wanted)} requirements anchored.", highlight=False
         )
-    return 0  # @req 6a7oub unlocated ids only warn; the exit status stays 0
+    # @req m3z2gv an unlocated requirement fails the run with exit 1
+    # @req oxk5b5 no unlocated requirement leaves the exit at 0
+    return 1 if unlocated else 0

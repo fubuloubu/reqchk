@@ -261,6 +261,7 @@ def test_cli_anchors_every_page_and_reports(
     assert _span("The gadget MUST be blue.") in spec_page
     # @req e3mwzz the last line gives anchored and live counts
     assert captured.out.strip().splitlines()[-1] == "2 of 2 requirements anchored."
+    # @req oxk5b5 every live requirement was located, so the exit is 0
     # @req 6enbhy nothing outside the site directory changed
     assert {
         path: path.read_bytes()
@@ -289,7 +290,7 @@ def test_cli_page_option_limits_the_pages(
     capsys.readouterr()
 
 
-def test_cli_unlocated_requirement_warns_and_exits_0(
+def test_cli_unlocated_requirement_warns_and_exits_1(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     spec = SPEC + "\nThe sprocket MUST spin.\n"
@@ -298,8 +299,8 @@ def test_cli_unlocated_requirement_warns_and_exits_0(
     code = _run(["anchor", "site", "--format", "json"])
     captured = capsys.readouterr()
     missing = requirement_id("The sprocket MUST spin.")
-    # @req 6a7oub the unlocated requirement does not change the exit status
-    assert code == 0
+    # @req m3z2gv the unlocated requirement makes the exit status 1
+    assert code == 1
     # @req dojnvr the warning names the identifier on stderr
     assert f"warning: {missing} was not found in any page" in captured.err
     payload = json.loads(captured.out)

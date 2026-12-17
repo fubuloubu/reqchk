@@ -570,7 +570,9 @@ Running `req anchor` again on its own output MUST leave every page unchanged.
 
 `req anchor` MUST write a warning to standard error that names the identifier of each requirement it cannot locate in any page it reads.
 
-A requirement that `req anchor` cannot locate MUST NOT change its exit status.
+`req anchor` MUST exit 1 when a requirement cannot be located in any page it reads.
+
+`req anchor` MUST exit 0 when every live requirement is located in a page it reads and the tool can run.
 
 `req anchor` MUST write a warning to standard error and leave the page unchanged when a page is not valid UTF-8.
 
