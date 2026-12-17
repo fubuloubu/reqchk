@@ -151,9 +151,9 @@ def test_options_replace_the_marker_and_add_ignore_paths(
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is True
     # @req vtuix6 --marker replaced req:, so the built-in spelling counts
-    # @req cc3gk2 check accepted that --marker value
+    # @req 6xzp7r check accepted that --marker value
     # @req jhshf4 --ignore dropped cli_ignored.py on top of the file's ignore
-    # @req 3iydc2 the option was given and the command accepted it
+    # @req ldxrq4 the option was given and the command accepted it
     assert payload["findings"] == []
     assert payload["summary"]["with_source"] == 1
     assert payload["summary"]["with_tests"] == 1

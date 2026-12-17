@@ -1,0 +1,57 @@
+# Documentation site for reqchk, built with Zensical (https://zensical.org).
+# The pages in docs/ are symbolic links to the files in the repository root,
+# so the README, the specification, and the agent guide have one source.
+#
+#   uv run --group docs zensical build --clean
+#   uv run req anchor site --page SPECIFICATION/index.html
+#
+# req anchor runs after the build because Zensical has no post-build hook yet.
+
+[project]
+site_name = "reqchk"
+site_description = "Requirements traceability for spec-driven development"
+site_url = "https://fubuloubu.github.io/reqchk/"
+repo_url = "https://github.com/fubuloubu/reqchk"
+repo_name = "fubuloubu/reqchk"
+docs_dir = "docs"
+site_dir = "site"
+nav = [
+  { "Overview" = "index.md" },
+  { "Specification" = "SPECIFICATION.md" },
+  { "Agents" = "AGENTS.md" },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+# Keep the Markdown close to CommonMark and GFM, which is how req reads the
+# specification. Extensions that rewrite text (smartsymbols, smarty, magiclink)
+# are left out so the rendered sentences keep the wording req hashed.
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+footnotes = {}
+tables = {}
+toc.permalink = true
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}

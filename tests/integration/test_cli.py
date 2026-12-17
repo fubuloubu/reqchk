@@ -9,7 +9,7 @@ import pytest
 
 from reqchk.extract import extract_sentences
 from reqchk.identify import requirement_id
-from reqchk.main import main
+from reqchk.main import app, main
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,12 +23,15 @@ def test_help_goes_to_stdout_and_usage_without_a_command_exits_2(
     # @req nkqerz --help exits 0 and writes the description to stdout
     # @req lxngfm the app help is what --help prints
     assert help_exit.value.code == 0
-    # @req ykk3pc the help names list, check, and diff
-    # @req ncinvr no other command is named alongside them
+    # @req qkatiy the help names list, check, diff, and anchor
     # @req zr7smh this is the req app's help
     assert "list" in help_captured.out
     assert "check" in help_captured.out
     assert "diff" in help_captured.out
+    assert "anchor" in help_captured.out
+    commands = {name for name in app if not name.startswith("-")}
+    # @req m6yhr6 the registered commands are exactly these four
+    assert commands == {"list", "check", "diff", "anchor"}
     assert help_captured.err == ""
 
     with pytest.raises(SystemExit) as bare_exit:
@@ -331,7 +334,7 @@ def test_repository_check_is_complete(
     # @req e7uhke there is no blocking finding, so the exit is not 1
     assert exited.value.code == 0
     assert payload["ok"] is True
-    # @req ykk3pc check is a provided command
+    # @req qkatiy check is a provided command
     assert payload["summary"]["requirements"] > 0
     # @req fq4pg4 no missing-source finding remains
     assert payload["summary"]["missing_source"] == 0

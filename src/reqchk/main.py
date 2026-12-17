@@ -6,12 +6,13 @@ from typing import Annotated, Literal
 from cyclopts import App, Parameter
 from rich.console import Console
 
+from reqchk.anchor import execute_anchor
 from reqchk.catalog import execute_catalog
 from reqchk.check import execute_check
 from reqchk.diff import execute_diff
 
 # @req zr7smh this app is named req, which the console script invokes
-# @req ncinvr the only commands registered below are list, check, and diff
+# @req m6yhr6 the only commands registered below are list, check, diff, and anchor
 # @req lq63xx an unknown command prints usage on the error console and exits 2
 # @req lxngfm --help is accepted here and on each command below
 app = App(
@@ -29,7 +30,7 @@ def _usage() -> int:
     return 2
 
 
-@app.command(name="list")  # @req ykk3pc register the list command
+@app.command(name="list")  # @req qkatiy register the list command
 def catalog(
     # @req wfbkbm a positional id is accepted and forwarded to the filter
     identifier: str | None = None,
@@ -47,8 +48,8 @@ def catalog(
             ),
             show_default=False,
         ),
-    ] = None,  # @req gquynu list accepts --src
-    # @req qduh22 list accepts --tests
+    ] = None,  # @req f7c424 list accepts --src
+    # @req 7zcbmy list accepts --tests
     tests: Annotated[
         Path | None,
         Parameter(
@@ -65,12 +66,12 @@ def catalog(
     # @req tuglvc the default value is text
     # @req 5utpbb a value outside this Literal makes cyclopts exit 2
     format: Annotated[Literal["text", "json"], Parameter(name="format")] = "text",
-    # @req 3iydc2 --ignore is a tuple, so the option may be repeated
+    # @req ldxrq4 --ignore is a tuple, so the option may be repeated
     ignore: Annotated[
         tuple[Path, ...],
         Parameter(help="File or directory to leave out of the reference search."),
     ] = (),
-    # @req cc3gk2 list accepts --marker
+    # @req 6xzp7r list accepts --marker
     marker: Annotated[
         str | None,
         Parameter(help="Reference marker. Replaces the marker in .reqchk.toml."),
@@ -114,7 +115,7 @@ def catalog(
     )
 
 
-@app.command  # @req ykk3pc register the check command
+@app.command  # @req qkatiy register the check command
 def check(
     # @req imcp3t a positional id is accepted and forwarded to the filter
     identifier: str | None = None,
@@ -132,8 +133,8 @@ def check(
             ),
             show_default=False,
         ),
-    ] = None,  # @req gquynu check accepts --src
-    # @req qduh22 check accepts --tests
+    ] = None,  # @req f7c424 check accepts --src
+    # @req 7zcbmy check accepts --tests
     tests: Annotated[
         Path | None,
         Parameter(
@@ -150,12 +151,12 @@ def check(
     # @req tuglvc the default value is text
     # @req 5utpbb a value outside this Literal makes cyclopts exit 2
     format: Annotated[Literal["text", "json"], Parameter(name="format")] = "text",
-    # @req 3iydc2 --ignore is a tuple, so the option may be repeated
+    # @req ldxrq4 --ignore is a tuple, so the option may be repeated
     ignore: Annotated[
         tuple[Path, ...],
         Parameter(help="File or directory to leave out of the reference search."),
     ] = (),
-    # @req cc3gk2 check accepts --marker
+    # @req 6xzp7r check accepts --marker
     marker: Annotated[
         str | None,
         Parameter(help="Reference marker. Replaces the marker in .reqchk.toml."),
@@ -182,7 +183,7 @@ def check(
     )
 
 
-@app.command  # @req ykk3pc register the diff command
+@app.command  # @req qkatiy register the diff command
 def diff(
     *,
     # @req xrsens diff accepts --spec
@@ -198,8 +199,8 @@ def diff(
             ),
             show_default=False,
         ),
-    ] = None,  # @req gquynu diff accepts --src
-    # @req qduh22 diff accepts --tests
+    ] = None,  # @req f7c424 diff accepts --src
+    # @req 7zcbmy diff accepts --tests
     tests: Annotated[
         Path | None,
         Parameter(
@@ -216,12 +217,12 @@ def diff(
     # @req tuglvc the default value is text
     # @req 5utpbb a value outside this Literal makes cyclopts exit 2
     format: Annotated[Literal["text", "json"], Parameter(name="format")] = "text",
-    # @req 3iydc2 --ignore is a tuple, so the option may be repeated
+    # @req ldxrq4 --ignore is a tuple, so the option may be repeated
     ignore: Annotated[
         tuple[Path, ...],
         Parameter(help="File or directory to leave out of the reference search."),
     ] = (),
-    # @req cc3gk2 diff accepts --marker
+    # @req 6xzp7r diff accepts --marker
     marker: Annotated[
         str | None,
         Parameter(help="Reference marker. Replaces the marker in .reqchk.toml."),
@@ -239,6 +240,45 @@ def diff(
         output_format=format,
         marker=marker,
         ignore=ignore,
+    )
+
+
+@app.command  # @req qkatiy register the anchor command
+def anchor(
+    # @req re7lnb one required positional, the built site directory
+    site: Annotated[Path, Parameter(help="Directory of built HTML pages.")],
+    /,
+    *,
+    # @req xrsens anchor accepts --spec
+    spec: Annotated[Path, Parameter(help="Specification file.")] = Path(
+        "SPECIFICATION.md"  # @req cxvfdi anchor defaults --spec to this file
+    ),
+    # @req neqqcm --page is a tuple, so the option may be repeated
+    page: Annotated[
+        tuple[Path, ...],
+        Parameter(help="Page to anchor, relative to the site directory.", negative=""),
+    ] = (),
+    # @req egme5k --no-style is the generated negative of this flag
+    style: Annotated[
+        bool, Parameter(help="Insert the style that highlights the target.")
+    ] = True,
+    # @req v3ybpq anchor accepts --format
+    # @req 3hdtcr text and json are the only accepted values
+    # @req tuglvc the default value is text
+    # @req 5utpbb a value outside this Literal makes cyclopts exit 2
+    format: Annotated[Literal["text", "json"], Parameter(name="format")] = "text",
+) -> int:
+    """Wrap each requirement sentence in built HTML in an element with its id.
+
+    Run it after a static site build, for example zensical build && req anchor site.
+    """
+    # @req nkqerz --help prints this docstring to stdout and exits 0
+    return execute_anchor(
+        site=site,
+        spec=spec,
+        pages=page,
+        style=style,
+        output_format=format,
     )
 
 

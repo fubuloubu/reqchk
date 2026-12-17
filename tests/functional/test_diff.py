@@ -572,11 +572,11 @@ def test_shared_options_are_accepted(
         assert exited.value.code in {0, 1}
         assert captured.err == ""
         # @req xrsens --spec was accepted
-        # @req gquynu --src was accepted
-        # @req qduh22 --tests was accepted
+        # @req f7c424 --src was accepted
+        # @req 7zcbmy --tests was accepted
         # @req v3ybpq --format json was accepted
-        # @req 3iydc2 --ignore was accepted
-        # @req cc3gk2 --marker was accepted
+        # @req ldxrq4 --ignore was accepted
+        # @req 6xzp7r --marker was accepted
         assert json.loads(captured.out)["command"] == command[0]
 
 
