@@ -65,7 +65,7 @@ def test_scan_roots_skips_symlinks_spec_and_invalid_utf8(project: Path) -> None:
     # @req tjaaat the symlink link.py is not followed to 222222
     # @req q6z5th bad.py contributes no identifier
     # @req 6qx7af the missing test root added no identifier either
-    # @req jpb6ny outside.py is not under either root, so 222222 is absent
+    # @req 6izndm outside.py is not under either root, so 222222 is absent
     assert ids == ["abcdef"]
     # @req dbifbf bad.py is skipped
     # @req d6aror its path is the skipped-file record

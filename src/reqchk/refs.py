@@ -127,7 +127,7 @@ def scan_roots(
     prefix: str | None = None,
 ) -> Scan:
     """Scan the source and test roots, skipping the specification file itself."""
-    # @req jpb6ny the walk below is limited to the source root and the test root
+    # @req 6izndm the walk below is limited to the source root and the test root
     base = cwd or Path.cwd()
     spec_resolved = _resolve(spec_file)
     references: list[Reference] = []

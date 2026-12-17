@@ -38,7 +38,7 @@ The tool MUST treat an identifier as covered by tests when it has at least one t
 
 The tool MUST be invocable as `req`.
 
-The tool MUST provide the commands `check`, `list`, and `diff`.
+The tool MUST provide the commands `check`, `list`, `diff`, and `anchor`.
 
 Running `req` with no command MUST print usage to standard error and exit 2.
 
@@ -52,17 +52,17 @@ Every command MUST accept `--spec PATH`.
 
 The default for `--spec` MUST be `SPECIFICATION.md`.
 
-Every command MUST accept `--src PATH`.
+`check`, `list`, and `diff` MUST accept `--src PATH`.
 
 The source root MUST be `src` when neither `.reqchk.toml` nor `--src` sets it.
 
-Every command MUST accept `--tests PATH`.
+`check`, `list`, and `diff` MUST accept `--tests PATH`.
 
 The test root MUST be `tests` when neither `.reqchk.toml` nor `--tests` sets it.
 
-Every command MUST accept `--ignore PATH`, and that option MAY be given more than once.
+`check`, `list`, and `diff` MUST accept `--ignore PATH`, and that option MAY be given more than once.
 
-Every command MUST accept `--marker TEXT`.
+`check`, `list`, and `diff` MUST accept `--marker TEXT`.
 
 Every command MUST accept `--format FORMAT`.
 
@@ -530,6 +530,58 @@ The text summary of `req diff` MUST be one line that begins with `diff` and incl
 
 Omitting color and text style MUST leave the characters of a diff report unchanged.
 
+## req anchor
+
+`req anchor` MUST take one positional argument, the path of a directory of built HTML pages.
+
+`req anchor` MUST read every file under that directory whose name ends in `.html` when no `--page` is given.
+
+`req anchor` MUST accept `--page PATH`, and that option MAY be given more than once.
+
+When `--page` is given, `req anchor` MUST read only those pages, each resolved relative to the site directory.
+
+`req anchor` MUST use the live requirement identifiers of the specification, including the prefix when one is set.
+
+`req anchor` MUST split the visible text of each paragraph, list item, and block quotation of a page into sentences with the rules that split specification prose.
+
+`req anchor` MUST locate a requirement at a sentence whose normalized visible text produces that requirement's identifier.
+
+When no sentence of a page produces a requirement's identifier, `req anchor` MAY locate that requirement at visible text that does not start or end inside a word and that equals the normalized statement once all whitespace is removed from both.
+
+`req anchor` MUST include the text inside inline elements, such as code, links, and emphasis, in the visible text of a sentence.
+
+`req anchor` MUST NOT locate a requirement inside a heading, a `pre` element, a table, a `nav` element, or a `head`, `script`, or `style` element.
+
+`req anchor` MUST wrap the first located sentence of each requirement in a page in a `span` element whose `id` is the requirement identifier and whose class is `reqchk-req`.
+
+When a located sentence starts or ends inside an inline element, `req anchor` MUST widen the wrapped range to include that whole element.
+
+`req anchor` MUST treat a requirement as not located in a page when its wrapped range would overlap the range of another anchor in that page.
+
+`req anchor` MUST NOT insert an element with an `id` that the page already contains.
+
+`req anchor` MUST insert one `style` element that highlights a `reqchk-req` element when it is the target of the URL fragment in each page that contains an anchor, unless `--no-style` is given.
+
+`req anchor` MUST NOT change a page except by inserting the `span` elements and the `style` element.
+
+Running `req anchor` again on its own output MUST leave every page unchanged.
+
+`req anchor` MUST NOT write a page that it does not change.
+
+`req anchor` MUST write a warning to standard error that names the identifier of each requirement it cannot locate in any page it reads.
+
+A requirement that `req anchor` cannot locate MUST NOT change its exit status.
+
+`req anchor` MUST write a warning to standard error and leave the page unchanged when a page is not valid UTF-8.
+
+The text display of `req anchor` MUST end with the number of anchored requirements and the number of live requirements.
+
+With `--format json`, `req anchor` MUST write an object with `command`, `ok`, `requirements`, `anchored`, `pages`, and `unlocated`.
+
+The `ok` value of `req anchor` MUST be false when a requirement could not be located.
+
+`req anchor` MUST NOT modify the specification, the source tree, the test tree, the git state, or any file outside the site directory.
+
 ## Report format
 
 Reports MUST go to standard output.
@@ -583,6 +635,12 @@ When the tool exits 2, it MUST write no report to standard output.
 The tool MUST exit 2 when `req check` or `req list` is run and the specification path is missing or is a directory.
 
 The tool MUST exit 2 when the specification path exists and is not valid UTF-8.
+
+The tool MUST exit 2 when `req anchor` is run and the specification path is missing or is a directory.
+
+The tool MUST exit 2 when `req anchor` is run and the site path is missing or is not a directory.
+
+The tool MUST exit 2 when a `--page` path is missing or is outside the site directory.
 
 The tool MUST exit 2 when `req diff` is run outside a git working tree.
 
@@ -656,6 +714,6 @@ When no prefix is set, the tool MUST leave identifiers, reference tokens, and re
 
 ## Out of scope
 
-The tool MUST NOT search files outside the source root and the test root.
+The tool MUST NOT search for references outside the source root and the test root.
 
-The tool MUST NOT provide commands other than `check`, `list`, and `diff`.
+The tool MUST NOT provide commands other than `check`, `list`, `diff`, and `anchor`.

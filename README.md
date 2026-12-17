@@ -193,6 +193,28 @@ Your goal is to read the cited locations against the new sentence and decide wha
 
 `req diff` then lists those locations without `stale`.
 
+### Anchors in built documentation
+
+`req anchor` adds a deep link for each requirement to a site that a static site generator has already built. It reads the specification the same way `req check` does, finds each requirement sentence in the rendered HTML, and wraps it in `<span class="reqchk-req" id="IDENTIFIER">`. A link such as `https://fubuloubu.github.io/reqchk/SPECIFICATION/#fnw6uy` then scrolls to that sentence and highlights it. With a `prefix`, the anchor is the qualified identifier, such as `#RQ-afhrbf`.
+
+```bash
+zensical build --clean
+req anchor site --page SPECIFICATION/index.html
+```
+
+[Zensical](https://zensical.org) has no post-build plugin hook yet, so the command runs as a second step after the build. Once Zensical supports post-build hooks, the same code can become a plugin. Nothing in `req anchor` is specific to Zensical. It reads any directory of HTML pages. Without `--page`, it reads every `.html` file under that directory.
+
+A sentence is matched by its visible text, so code, links, and emphasis inside it are fine. A sentence that starts or ends inside an element is widened to that whole element, so the markup stays nested. Headings, code blocks, tables, navigation, scripts, and styles are skipped. A requirement that cannot be found produces a warning on standard error and does not change the exit status. `--format json` reports `ok` as false and lists those requirements under `unlocated`, so a docs build can use it as a gate. Running the command again leaves the pages unchanged.
+
+By default, each anchored page gets one small `<style>` element that highlights the target sentence with `:target`. It uses the Material theme's mark color when the theme defines one. Pass `--no-style` and add the rule to the theme's extra CSS instead:
+
+```css
+.reqchk-req { scroll-margin-top: 4rem; }
+.reqchk-req:target { background-color: var(--md-typeset-mark-color, rgba(255, 235, 59, 0.5)); }
+```
+
+Text that the site generator rewrites can no longer be matched, so leave Markdown extensions that change wording, such as smart symbols and automatic links, off the specification page. Typographic quotes and dashes are folded the same way as in the specification. When the generator drops spaces that the specification keeps, such as the spaces inside a code span, the command falls back to matching the statement with all whitespace removed.
+
 ## Agents
 
 A project can hand the specification to an agent and keep the normative sentences under human control. This is a suggestion. The commands and the report fields are specified in [SPECIFICATION.md](SPECIFICATION.md). One such prompt is:
@@ -238,5 +260,14 @@ uv run ty check
 uv run pytest
 uv run prek run
 ```
+
+The documentation site at <https://fubuloubu.github.io/reqchk/> is built with Zensical from `zensical.toml`. The pages in `docs/` are symbolic links to `README.md`, `SPECIFICATION.md`, and `AGENTS.md`, so each page has one source. The `docs` dependency group installs Zensical. It is not a runtime dependency.
+
+```bash
+uv run --group docs zensical build --clean
+uv run req anchor site --page SPECIFICATION/index.html
+```
+
+The Docs workflow runs those two commands on pull requests and on pushes to `main`. It fails when a requirement cannot be anchored, and it deploys the site to GitHub Pages from `main`. Pages has to be set to deploy from GitHub Actions in the repository settings.
 
 GitHub Actions runs the ruff, mdformat, ty, `req check`, and pytest commands on push and pull request. Pull request titles are checked as conventional commits, including the ` (#<number>)` suffix added on a squash merge, with a 72-character header limit. Publishing a GitHub release builds the package and publishes it to PyPI with trusted publishing. The trusted publisher has to name this repository and the workflow file `publish.yaml`. The published version is the git tag of that release, so a tag `v0.2.0` publishes version 0.2.0.

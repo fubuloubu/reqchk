@@ -43,6 +43,9 @@ lint = [
     "mdformat-frontmatter>=0.4.1",
     "mdformat-pyproject>=0.0.2",
 ]
+docs = [
+    "zensical>=0.1.6",
+]
 dev = [
     { include-group = "test" },
     { include-group = "lint" },
